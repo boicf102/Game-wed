@@ -1,0 +1,4430 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Siêu Cấp Pixel Fighter — Đối Kháng Truyện Tranh HTML5</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=Chakra+Petch:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --pixel-font: 'Chakra Petch', 'Be Vietnam Pro', sans-serif;
+      --ui-font: 'Be Vietnam Pro', system-ui, sans-serif;
+    }
+    body {
+      font-family: var(--ui-font);
+      background: radial-gradient(circle at 50% 0%, #1e1b4b 0%, #090d16 70%);
+      color: #f8fafc;
+      margin: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .font-pixel {
+      font-family: var(--pixel-font);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+    canvas {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+    .pixel-border {
+      box-shadow:
+        0 -3px 0 0 #334155,
+        0 3px 0 0 #334155,
+        -3px 0 0 0 #334155,
+        3px 0 0 0 #334155,
+        0 6px 20px rgba(0, 0, 0, 0.6);
+    }
+    .pixel-btn {
+      transition: transform 0.08s ease, filter 0.12s ease;
+    }
+    .pixel-btn:active {
+      transform: translateY(2px) scale(0.98);
+    }
+    .touch-btn {
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .fighter-card.selected-p1 {
+      box-shadow: 0 0 0 3px #38bdf8, 0 0 18px rgba(56, 189, 248, 0.55);
+    }
+    .fighter-card.selected-p2 {
+      box-shadow: 0 0 0 3px #f43f5e, 0 0 18px rgba(244, 63, 94, 0.55);
+    }
+    .fighter-card.selected-both {
+      box-shadow: 0 0 0 3px #a855f7, 0 0 20px rgba(168, 85, 247, 0.65);
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+  </style>
+</head>
+<body class="flex flex-col items-center p-2 sm:p-4">
+
+  <!-- Top Navigation / Header -->
+  <header class="w-full max-w-5xl flex flex-wrap items-center justify-between gap-2 mb-3 bg-slate-900/85 border border-slate-700/80 rounded-xl px-3 py-2 backdrop-blur">
+    <div class="flex items-center gap-2.5">
+      <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-amber-400 via-orange-500 to-rose-600 flex items-center justify-center font-pixel text-xs text-slate-950 shadow">
+        SC
+      </div>
+      <div>
+        <h1 class="font-pixel text-sm sm:text-base text-amber-300 tracking-wider leading-tight">SIÊU CẤP PIXEL FIGHTER</h1>
+        <p class="text-[11px] text-slate-400 hidden sm:block">Đối kháng truyện tranh 2D • Tạo võ sĩ từ ảnh thật</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-1.5 sm:gap-2">
+      <button id="btnOpenUpgrade" type="button" class="pixel-btn px-2.5 sm:px-3 py-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 hover:brightness-110 text-xs font-extrabold text-slate-950 shadow flex items-center gap-1.5">
+        <span>⚡ Nâng Cấp</span>
+        <span id="headerPtsBadge" class="hidden px-1.5 py-0.5 rounded-full bg-slate-950 text-amber-300 text-[10px] font-bold">0</span>
+      </button>
+      <button id="btnOpenForge" type="button" class="pixel-btn px-2.5 sm:px-3 py-1.5 rounded-lg bg-gradient-to-r from-fuchsia-600 to-indigo-600 hover:from-fuchsia-500 hover:to-indigo-500 text-xs font-bold text-white shadow flex items-center gap-1.5">
+        <span>+ Tạo Nhân Vật Từ Ảnh</span>
+      </button>
+      <button id="btnBackMenu" type="button" class="hidden pixel-btn px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-semibold text-slate-200">
+        Chọn Tướng
+      </button>
+      <button id="btnPause" type="button" class="hidden pixel-btn px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-semibold text-slate-200">
+        Tạm Dừng
+      </button>
+      <button id="btnMute" type="button" class="pixel-btn px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-semibold text-amber-300" title="Bật/Tắt âm thanh">
+        🔊 SFX
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Stage Container -->
+  <main class="w-full max-w-5xl flex flex-col gap-3">
+
+    <!-- SCREEN 1: CHARACTER & MODE SELECT -->
+    <section id="selectScreen" class="bg-slate-900/90 border border-slate-700/80 rounded-2xl p-3 sm:p-5 shadow-2xl">
+      <!-- Mode & Stage Row -->
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-3 mb-4 border-b border-slate-800">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Chế độ:</span>
+          <button id="mode1P" type="button" class="pixel-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-sky-600 text-white">1P vs Máy</button>
+          <button id="mode2P" type="button" class="pixel-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">2P Cùng Máy</button>
+          <select id="aiDifficulty" class="bg-slate-800 border border-slate-700 text-xs font-semibold text-amber-300 rounded-lg px-2.5 py-1.5 focus:outline-none">
+            <option value="easy">AI: Dễ</option>
+            <option value="normal" selected>AI: Vừa</option>
+            <option value="hard">AI: Khó</option>
+          </select>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Đấu trường:</span>
+          <div id="stageButtons" class="flex gap-1.5">
+            <button data-stage="sunset" type="button" class="stage-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-500/20 border border-amber-400 text-amber-200">Võ Đài Hoàng Hôn</button>
+            <button data-stage="neon" type="button" class="stage-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 border border-slate-700 text-slate-300">Phố Đêm Neon</button>
+            <button data-stage="valley" type="button" class="stage-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 border border-slate-700 text-slate-300">Thác Thung Lũng</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- P1 vs P2 Preview Panels -->
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-3 mb-4 items-stretch">
+        <!-- P1 Box -->
+        <div class="md:col-span-5 bg-gradient-to-br from-sky-950/80 to-slate-900 border border-sky-500/40 rounded-xl p-3 flex items-center gap-3">
+          <canvas id="previewP1" width="72" height="72" class="w-20 h-20 rounded-lg bg-slate-950/90 border border-sky-500/40 shrink-0"></canvas>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1.5 mb-0.5">
+              <span class="px-1.5 py-0.5 rounded bg-sky-500 text-slate-950 font-pixel text-[9px]">1P</span>
+              <span id="p1Name" class="font-bold text-sm sm:text-base text-white truncate">Chiến Binh Lửa</span>
+            </div>
+            <p id="p1Title" class="text-xs text-sky-300 mb-1.5">Hệ Hỏa • Đấm Lửa &amp; Hỏa Long</p>
+            <div id="p1Stats" class="space-y-1 text-[11px]"></div>
+          </div>
+        </div>
+
+        <!-- Center VS + Start Button -->
+        <div class="md:col-span-2 flex flex-col items-center justify-center gap-2 py-1">
+          <div class="font-pixel text-xl sm:text-2xl text-amber-400 drop-shadow">VS</div>
+          <div class="flex gap-1 text-[10px]">
+            <button id="pickSlotP1" type="button" class="px-2 py-1 rounded bg-sky-600 text-white font-bold">Đang chọn 1P</button>
+            <button id="pickSlotP2" type="button" class="px-2 py-1 rounded bg-slate-800 text-slate-300 font-bold">Chọn 2P</button>
+          </div>
+          <button id="btnStartFight" type="button" class="pixel-btn w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 hover:brightness-110 font-pixel text-sm text-slate-950 shadow-lg shadow-orange-500/30">
+            CHIẾN NGAY!
+          </button>
+        </div>
+
+        <!-- P2 Box -->
+        <div class="md:col-span-5 bg-gradient-to-bl from-rose-950/80 to-slate-900 border border-rose-500/40 rounded-xl p-3 flex items-center gap-3">
+          <canvas id="previewP2" width="72" height="72" class="w-20 h-20 rounded-lg bg-slate-950/90 border border-rose-500/40 shrink-0"></canvas>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1.5 mb-0.5">
+              <span id="p2Badge" class="px-1.5 py-0.5 rounded bg-rose-500 text-white font-pixel text-[9px]">AI</span>
+              <span id="p2Name" class="font-bold text-sm sm:text-base text-white truncate">Kiếm Sĩ Bão Tố</span>
+            </div>
+            <p id="p2Title" class="text-xs text-rose-300 mb-1.5">Hệ Kiếm • Trảm Nguyệt</p>
+            <div id="p2Stats" class="space-y-1 text-[11px]"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Roster Grid -->
+      <div class="flex items-center justify-between mb-2">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-300">Danh Sách Nhân Vật (Nhấn để chọn cho <span id="activeSlotLabel" class="text-sky-400">1P</span>)</h2>
+        <span id="rosterCount" class="text-xs text-slate-400">4 nhân vật</span>
+      </div>
+      <div id="rosterGrid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-2 mb-4"></div>
+
+      <!-- Controls Quick Guide -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs bg-slate-950/70 border border-slate-800 rounded-xl p-3">
+        <div>
+          <div class="font-bold text-sky-400 mb-1">Phím Người Chơi 1 (1P)</div>
+          <div class="text-slate-300 leading-relaxed">
+            <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-amber-300">A</kbd>/<kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-amber-300">D</kbd> Di chuyển •
+            <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-amber-300">W</kbd>/<kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-amber-300">K</kbd> Nhảy •
+            <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-amber-300">S</kbd> Thủ •
+            <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-amber-300">J</kbd> Combo •
+            <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-amber-300">L</kbd> Lướt •
+            <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-amber-300">U</kbd> Chiêu (25 Ki) •
+            <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-amber-300">I</kbd> Tuyệt Kỹ (100 Ki)
+          </div>
+        </div>
+        <div>
+          <div class="font-bold text-rose-400 mb-1">Phím Người Chơi 2 (2P)</div>
+          <div class="text-slate-300 leading-relaxed">
+            <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-amber-300">←</kbd>/<kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-amber-300">→</kbd> Di chuyển •
+            <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-amber-300">↑</kbd>/<kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-amber-300">2</kbd> Nhảy •
+            <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-amber-300">↓</kbd> Thủ •
+            <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-amber-300">1</kbd> Combo •
+            <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-amber-300">3</kbd> Lướt •
+            <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-amber-300">4</kbd> Chiêu (25 Ki) •
+            <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-amber-300">5</kbd> Tuyệt Kỹ (100 Ki)
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 2: BATTLE ARENA -->
+    <section id="battleScreen" class="hidden flex flex-col gap-2.5">
+      <div id="canvasWrap" class="relative w-full aspect-[16/9] max-h-[72vh] bg-slate-950 rounded-2xl overflow-hidden pixel-border">
+        <canvas id="gameCanvas" class="w-full h-full block"></canvas>
+
+        <!-- Pause / Match Over Overlay -->
+        <div id="battleOverlay" class="hidden absolute inset-0 bg-slate-950/75 backdrop-blur-sm flex flex-col items-center justify-center p-4 text-center z-20">
+          <div id="overlaySubtitle" class="text-xs uppercase tracking-widest text-amber-300 font-bold mb-1">TRẬN ĐẤU KẾT THÚC</div>
+          <h2 id="overlayTitle" class="font-pixel text-xl sm:text-3xl text-white mb-4 drop-shadow">1P CHIẾN THẮNG!</h2>
+          <div class="flex flex-wrap justify-center gap-2.5">
+            <button id="btnResume" type="button" class="hidden pixel-btn px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm">Tiếp Tục</button>
+            <button id="btnRematch" type="button" class="pixel-btn px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm">Đấu Lại</button>
+            <button id="btnOverlayUpgrade" type="button" class="hidden pixel-btn px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 hover:brightness-110 text-slate-950 font-extrabold text-sm">⚡ Nâng Cấp (+1 Điểm)</button>
+            <button id="btnReturnRoster" type="button" class="pixel-btn px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-bold text-sm">Đổi Nhân Vật</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- On-screen Touch / Mouse Controls (Dedicated Defense Button + Combat Cluster) -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5">
+          <button data-act="left" type="button" class="touch-btn w-11 h-11 rounded-lg bg-slate-800 hover:bg-slate-700 active:bg-sky-600 border border-slate-700 font-bold text-lg">◀</button>
+          <button data-act="right" type="button" class="touch-btn w-11 h-11 rounded-lg bg-slate-800 hover:bg-slate-700 active:bg-sky-600 border border-slate-700 font-bold text-lg">▶</button>
+          <button data-act="jump" type="button" class="touch-btn px-3 h-11 rounded-lg bg-slate-800 hover:bg-slate-700 active:bg-sky-600 border border-slate-700 font-bold text-xs">W NHẢY</button>
+        </div>
+
+        <div class="hidden lg:block text-[11px] text-slate-400">
+          1P: <span class="text-amber-300 font-semibold">A D W/K • S/Shift Thủ • J L U I</span>
+          <span class="mx-2 text-slate-600">|</span>
+          2P: <span class="text-rose-300 font-semibold">← → ↑/2 • ↓/0 Thủ • 1 3 4 5</span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button data-act="block" type="button" class="touch-btn px-3.5 h-11 rounded-lg bg-cyan-600 hover:bg-cyan-500 active:bg-cyan-300 active:text-slate-950 border border-cyan-400/70 text-white font-extrabold text-xs shadow shadow-cyan-500/30">🛡️ S PHÒNG THỦ</button>
+          <button data-act="attack" type="button" class="touch-btn px-3 h-11 rounded-lg bg-amber-500 hover:bg-amber-400 active:bg-amber-300 text-slate-950 font-extrabold text-xs">J ĐÁNH</button>
+          <button data-act="dash" type="button" class="touch-btn px-3 h-11 rounded-lg bg-sky-600 hover:bg-sky-500 active:bg-sky-400 text-white font-bold text-xs">L LƯỚT</button>
+          <button data-act="special" type="button" class="touch-btn px-3 h-11 rounded-lg bg-violet-600 hover:bg-violet-500 active:bg-violet-400 text-white font-bold text-xs">U CHIÊU</button>
+          <button data-act="ult" type="button" class="touch-btn px-3 h-11 rounded-lg bg-rose-600 hover:bg-rose-500 active:bg-rose-400 text-white font-bold text-xs">I TUYỆT KỸ</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL: PHOTO-TO-PIXEL CHARACTER FORGE -->
+  <div id="forgeModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
+    <div class="w-full max-w-2xl bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden my-auto">
+      <div class="flex items-center justify-between px-4 py-3 bg-slate-800/80 border-b border-slate-700">
+        <div>
+          <h3 class="font-pixel text-xs sm:text-sm text-fuchsia-300">BIẾN ẢNH THẬT THÀNH VÕ SĨ PIXEL</h3>
+          <p class="text-xs text-slate-400 mt-0.5">Tải ảnh khuôn mặt bất kỳ — game tự động pixel hóa và gắn vào thân võ sĩ!</p>
+        </div>
+        <button id="btnCloseForge" type="button" class="w-8 h-8 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold">✕</button>
+      </div>
+
+      <div class="p-4 grid grid-cols-1 md:grid-cols-12 gap-4">
+        <!-- Left: Live Pixel Preview & Upload -->
+        <div class="md:col-span-5 flex flex-col items-center gap-3 bg-slate-950/70 border border-slate-800 rounded-xl p-3">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Xem trước Pixel trong game</div>
+          <canvas id="forgePreview" width="128" height="128" class="w-40 h-40 rounded-xl bg-slate-900 border-2 border-fuchsia-500/60"></canvas>
+
+          <label class="w-full cursor-pointer">
+            <input id="photoInput" type="file" accept="image/*" class="hidden" />
+            <div class="w-full py-2 px-3 rounded-lg bg-fuchsia-600 hover:bg-fuchsia-500 text-center text-xs font-bold text-white transition">
+              📷 Chọn Ảnh Người Thật
+            </div>
+          </label>
+
+          <div class="w-full space-y-2 text-xs">
+            <div class="flex items-center justify-between">
+              <span class="text-slate-400">Phóng to mặt</span>
+              <input id="cropZoom" type="range" min="1" max="3" step="0.1" value="1.3" class="w-28 accent-fuchsia-500" />
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-slate-400">Dịch ngang (X)</span>
+              <input id="cropX" type="range" min="-50" max="50" step="2" value="0" class="w-28 accent-fuchsia-500" />
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-slate-400">Dịch dọc (Y)</span>
+              <input id="cropY" type="range" min="-50" max="50" step="2" value="-8" class="w-28 accent-fuchsia-500" />
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-slate-400">Độ phân giải Pixel</span>
+              <select id="pixelRes" class="bg-slate-800 border border-slate-700 rounded px-2 py-1 text-xs text-slate-200">
+                <option value="12">12×12 (Siêu cổ điển)</option>
+                <option value="16" selected>16×16 (Chuẩn 16-bit)</option>
+                <option value="22">22×22 (Sắc nét)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Character Settings -->
+        <div class="md:col-span-7 flex flex-col justify-between gap-3">
+          <div class="space-y-3">
+            <div>
+              <label for="charNameInput" class="block text-xs font-bold text-slate-300 mb-1">Tên Võ Sĩ</label>
+              <input id="charNameInput" type="text" maxlength="16" placeholder="VD: Minh Siêu Cấp" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white focus:border-fuchsia-500 focus:outline-none" />
+            </div>
+
+            <div>
+              <label for="charArchetype" class="block text-xs font-bold text-slate-300 mb-1">Bộ Chiêu Thức (Hệ)</label>
+              <select id="charArchetype" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white focus:border-fuchsia-500 focus:outline-none">
+                <option value="fire">🔥 Hệ Hỏa — Đấm nhanh, Cầu Lửa &amp; Hỏa Long</option>
+                <option value="sword">⚔️ Hệ Kiếm — Tầm xa, Trảm Nguyệt &amp; Nhất Kiếm</option>
+                <option value="lightning">⚡ Hệ Sấm — Tốc độ cao, Phi Tiêu &amp; Lôi Thần</option>
+                <option value="ki">💥 Hệ Khí Công — Đánh nặng, Sóng Khí &amp; Siêu Chưởng</option>
+                <option value="lamvlog">⭐ Hệ Lâm Team — Dán Lâm Thập Bát Chưởng, Chọi 10 Triệu &amp; 10 Sao</option>
+                <option value="jack97">🔥 Hệ Đom Đóm (J97) — 2 Dạng Biến Hình, Đom Đóm, Sóng Âm &amp; Sóng Thần</option>
+                <option value="ngocson">🏓 Hệ Bóng Bàn (Anh Ba) — Bóng Bàn Boomerang &amp; Loạn Tiễn 5 Bóng</option>
+              </select>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label for="colorOutfit" class="block text-[11px] font-bold text-slate-400 mb-1">Màu Áo</label>
+                <input id="colorOutfit" type="color" value="#2563eb" class="w-full h-9 rounded bg-slate-950 border border-slate-700 cursor-pointer" />
+              </div>
+              <div>
+                <label for="colorPants" class="block text-[11px] font-bold text-slate-400 mb-1">Màu Quần</label>
+                <input id="colorPants" type="color" value="#1e293b" class="w-full h-9 rounded bg-slate-950 border border-slate-700 cursor-pointer" />
+              </div>
+              <div>
+                <label for="colorAura" class="block text-[11px] font-bold text-slate-400 mb-1">Màu Chiêu</label>
+                <input id="colorAura" type="color" value="#f59e0b" class="w-full h-9 rounded bg-slate-950 border border-slate-700 cursor-pointer" />
+              </div>
+            </div>
+
+            <div class="bg-slate-950/60 border border-slate-800 rounded-lg p-2.5 text-xs text-slate-300">
+              <span class="text-fuchsia-300 font-bold">Mẹo:</span> Bạn cũng có thể gửi trực tiếp ảnh người thật ngay trong khung chat để mình tự tinh chỉnh nhân vật pixel và tích hợp sẵn vào game cho bạn!
+            </div>
+          </div>
+
+          <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
+            <button id="btnCancelForge" type="button" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300">Hủy</button>
+            <button id="btnSaveFighter" type="button" class="pixel-btn px-4 py-2 rounded-lg bg-gradient-to-r from-fuchsia-600 to-amber-500 hover:brightness-110 text-xs font-extrabold text-white shadow">
+              Lưu Vào Đấu Trường
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CHARACTER POWER UPGRADE SYSTEM (MAX 100 PER STAT) -->
+  <div id="upgradeModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
+    <div class="w-full max-w-xl bg-slate-900 border border-amber-500/40 rounded-2xl shadow-2xl overflow-hidden my-auto">
+      <div class="flex items-center justify-between px-4 py-3 bg-slate-800/90 border-b border-slate-700">
+        <div>
+          <h3 class="font-pixel text-sm sm:text-base text-amber-300">⚡ NÂNG CẤP SỨC MẠNH VÕ SĨ</h3>
+          <p class="text-xs text-slate-400 mt-0.5">Mỗi trận thắng nhận +1 điểm nâng cấp • Tối đa 100 điểm mỗi chỉ số</p>
+        </div>
+        <button id="btnCloseUpgrade" type="button" class="w-8 h-8 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold">✕</button>
+      </div>
+
+      <div class="p-4 space-y-4">
+        <!-- Character Switcher & Summary -->
+        <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-950/80 border border-slate-800 rounded-xl p-3">
+          <div class="flex items-center gap-3">
+            <canvas id="upgradePreview" width="64" height="64" class="w-16 h-16 rounded-lg bg-slate-900 border border-amber-400/50 shrink-0"></canvas>
+            <div>
+              <select id="upgradeCharSelect" class="bg-slate-800 border border-slate-600 rounded-lg px-2.5 py-1 text-sm font-bold text-white focus:outline-none focus:border-amber-400"></select>
+              <div id="upgradeWinCount" class="text-xs text-slate-400 mt-1">Số trận thắng: 0</div>
+            </div>
+          </div>
+
+          <div class="text-right">
+            <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Điểm hiện có</div>
+            <div id="upgradePointsDisplay" class="font-pixel text-2xl text-amber-400 leading-tight">0</div>
+          </div>
+        </div>
+
+        <!-- 4 Upgradeable Stat Rows -->
+        <div id="upgradeStatRows" class="space-y-2.5"></div>
+
+        <!-- Footer Actions -->
+        <div class="flex items-center justify-between pt-2 border-t border-slate-800">
+          <button id="btnResetUpgrades" type="button" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-rose-600/80 border border-slate-700 text-xs font-bold text-slate-300 hover:text-white transition">
+            ↺ Tẩy Điểm (Hoàn lại)
+          </button>
+          <button id="btnDoneUpgrade" type="button" class="pixel-btn px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-xs font-extrabold text-slate-950">
+            Xong &amp; Đóng
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed bottom-4 right-4 z-50 px-4 py-2.5 rounded-xl bg-slate-800 border border-amber-400/60 text-xs font-bold text-amber-200 shadow-xl"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // 1. RETRO WEB AUDIO SYNTHESIZER (8-bit / 16-bit Fighting SFX)
+  // =========================================================================
+  const AudioFX = {
+    ctx: null,
+    muted: false,
+    init() {
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) this.ctx = new AC();
+      }
+      if (this.ctx && this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
+    },
+    tone(freq, endFreq, dur, type = 'square', vol = 0.12) {
+      if (this.muted) return;
+      this.init();
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (endFreq !== freq) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + dur);
+      }
+      gain.gain.setValueAtTime(vol, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + dur);
+    },
+    noise(dur = 0.12, vol = 0.15) {
+      if (this.muted) return;
+      this.init();
+      if (!this.ctx) return;
+      const bufSize = Math.floor(this.ctx.sampleRate * dur);
+      const buffer = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+      const src = this.ctx.createBufferSource();
+      src.buffer = buffer;
+      const gain = this.ctx.createGain();
+      const now = this.ctx.currentTime;
+      gain.gain.setValueAtTime(vol, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      src.connect(gain);
+      gain.connect(this.ctx.destination);
+      src.start(now);
+    },
+    punch() { this.tone(240, 75, 0.09, 'square', 0.11); this.noise(0.06, 0.09); },
+    heavyHit() { this.tone(160, 40, 0.18, 'sawtooth', 0.16); this.noise(0.14, 0.18); },
+    block() { this.tone(640, 880, 0.09, 'triangle', 0.13); },
+    parry() {
+      this.tone(920, 1480, 0.14, 'triangle', 0.16);
+      setTimeout(() => this.tone(1320, 1860, 0.12, 'sine', 0.12), 45);
+    },
+    shieldBreak() {
+      this.tone(620, 95, 0.34, 'sawtooth', 0.18);
+      this.noise(0.28, 0.22);
+      setTimeout(() => this.tone(280, 70, 0.28, 'square', 0.14), 90);
+    },
+    quake() {
+      this.tone(110, 28, 0.65, 'sawtooth', 0.22);
+      this.noise(0.55, 0.25);
+      setTimeout(() => this.tone(85, 24, 0.5, 'square', 0.16), 160);
+    },
+    roar() {
+      this.tone(260, 680, 0.28, 'sawtooth', 0.16);
+      setTimeout(() => this.tone(680, 140, 0.38, 'sawtooth', 0.18), 120);
+    },
+    pingpong() {
+      this.tone(920, 1380, 0.055, 'triangle', 0.14);
+      this.tone(620, 420, 0.045, 'sine', 0.10);
+    },
+    heehee() {
+      // Iconic falsetto "HEE-HEE!" / "AOOW!" synth shriek
+      this.tone(760, 1340, 0.09, 'triangle', 0.16);
+      setTimeout(() => this.tone(980, 1580, 0.13, 'sine', 0.15), 85);
+    },
+    discoDomain() {
+      // Dramatic disco funk chord swell
+      this.tone(220, 440, 0.25, 'sawtooth', 0.12);
+      setTimeout(() => this.tone(330, 660, 0.25, 'triangle', 0.13), 70);
+      setTimeout(() => this.tone(440, 880, 0.35, 'sine', 0.15), 140);
+    },
+    discoBeat(step) {
+      const bassNotes = [110, 131, 147, 165];
+      const f = bassNotes[step % 4];
+      this.tone(f, f * 0.85, 0.09, 'triangle', 0.07);
+      if (step % 2 === 1) this.noise(0.03, 0.035);
+    },
+    slash() {
+      this.tone(780, 210, 0.11, 'sawtooth', 0.1);
+      this.noise(0.08, 0.08);
+    },
+    jump() { this.tone(220, 520, 0.11, 'square', 0.07); },
+    dash() { this.tone(540, 180, 0.09, 'triangle', 0.09); },
+    special() { this.tone(320, 880, 0.22, 'sawtooth', 0.13); },
+    ult() {
+      this.tone(140, 760, 0.45, 'sawtooth', 0.16);
+      setTimeout(() => this.noise(0.35, 0.2), 140);
+    },
+    ko() {
+      this.tone(440, 110, 0.5, 'sawtooth', 0.18);
+      setTimeout(() => this.tone(330, 80, 0.55, 'square', 0.15), 180);
+    },
+    select() { this.tone(520, 740, 0.07, 'square', 0.08); }
+  };
+
+  // =========================================================================
+  // 2. FIGHTER ROSTER & ARCHETYPES
+  // =========================================================================
+  const ARCHETYPES = {
+    fire: {
+      label: 'Hệ Hỏa',
+      desc: 'Đấm Lửa • Cầu Lửa • Hỏa Long',
+      speed: 4.5, power: 13, maxHp: 185, reach: 44,
+      specialName: 'CẦU LỬA', ultName: 'ĐẠI HỎA LONG',
+      weapon: 'fist'
+    },
+    sword: {
+      label: 'Hệ Kiếm',
+      desc: 'Kiếm Khí • Trảm Nguyệt • Nhất Kiếm',
+      speed: 4.2, power: 15, maxHp: 180, reach: 62,
+      specialName: 'TRẢM NGUYỆT', ultName: 'THIÊN ĐỊA NHẤT KIẾM',
+      weapon: 'sword'
+    },
+    lightning: {
+      label: 'Hệ Sấm',
+      desc: 'Tốc Độ • Phi Tiêu Lôi • Lôi Thần',
+      speed: 5.3, power: 11, maxHp: 170, reach: 46,
+      specialName: 'PHI TIÊU LÔI', ultName: 'LÔI THẦN GIÁNG THẾ',
+      weapon: 'kunai'
+    },
+    ki: {
+      label: 'Hệ Khí Công',
+      desc: 'Chưởng Lực • Sóng Xung Kích • Siêu Chưởng',
+      speed: 4.0, power: 14, maxHp: 200, reach: 46,
+      specialName: 'SÓNG XUNG KÍCH', ultName: 'SIÊU CHƯỞNG HỦY DIỆT',
+      weapon: 'fist'
+    },
+    lamvlog: {
+      label: 'Hệ Lâm Team',
+      desc: 'Dán Lâm Thập Bát Chưởng • Chọi 10 Triệu • 10 Sao',
+      speed: 4.6, power: 15, maxHp: 195, reach: 54,
+      specialName: 'CHỌI 10 TRIỆU ĐỒNG', ultName: 'TUYỆT KỸ 10 SAO',
+      weapon: 'palm'
+    },
+    jack97: {
+      label: 'Hệ Đom Đóm (2 Dạng)',
+      desc: 'J97 Thập Bát Chưởng • Đom Đóm • Biến Dạng 2 (Sóng Thần)',
+      speed: 4.7, power: 15, maxHp: 205, reach: 54,
+      specialName: 'ĐOM ĐÓM THIÊU ĐỐT', ultName: 'THỨC TỈNH DẠNG 2',
+      weapon: 'palm'
+    },
+    ngocson: {
+      label: 'Hệ Bóng Bàn (2 Dạng)',
+      desc: 'Bóng Bàn Boomerang • Loạn Tiễn 5 Bóng • Biến Dạng 2 (Michael Disco)',
+      speed: 4.8, power: 14, maxHp: 200, reach: 52,
+      specialName: 'LOẠN TIỄN 5 BÓNG BÀN', ultName: 'BIẾN HÌNH MICHAEL',
+      weapon: 'paddle'
+    }
+  };
+
+  const DEFAULT_ROSTER = [
+    {
+      id: 'blaze', name: 'Hỏa Long', archetype: 'fire',
+      hair: '#dc2626', skin: '#fcd5b5', outfit: '#f97316', pants: '#1e293b', aura: '#fb923c',
+      hairStyle: 'spiky', customHead: null
+    },
+    {
+      id: 'kaze', name: 'Bạch Kiếm', archetype: 'sword',
+      hair: '#e2e8f0', skin: '#fde6d2', outfit: '#0f172a', pants: '#334155', aura: '#38bdf8',
+      hairStyle: 'long', customHead: null
+    },
+    {
+      id: 'raijin', name: 'Lôi Nhẫn', archetype: 'lightning',
+      hair: '#facc15', skin: '#fcd5b5', outfit: '#1d4ed8', pants: '#0f172a', aura: '#fde047',
+      hairStyle: 'bandana', customHead: null
+    },
+    {
+      id: 'kame', name: 'Khí Thần', archetype: 'ki',
+      hair: '#0f172a', skin: '#f8c9a0', outfit: '#ea580c', pants: '#1e3a8a', aura: '#22d3ee',
+      hairStyle: 'spiky', customHead: null
+    },
+    {
+      id: 'lamvlog', name: 'Lâm Vlog', archetype: 'lamvlog',
+      hair: '#1e293b', skin: '#f6c79c', outfit: '#16a34a', pants: '#334155', aura: '#facc15',
+      hairStyle: 'short_smile', customHead: null
+    },
+    {
+      id: 'jack97', name: 'Jack – J97', archetype: 'jack97',
+      hair: '#e8c68e', skin: '#f6d2be', outfit: '#8b1420', pants: '#3a0a10', aura: '#fde047',
+      hairStyle: 'j97_parted', customHead: null
+    },
+    {
+      id: 'ngocson', name: 'Anh Ba Ngọc Sơn', archetype: 'ngocson',
+      hair: '#111827', skin: '#eeb898', outfit: '#111827', pants: '#6b7c59', aura: '#2dd4bf',
+      hairStyle: 'ngocson_tank', customHead: null
+    }
+  ];
+
+  const STORAGE_KEY = 'sc_pixel_custom_fighters_v1';
+  let roster = [...DEFAULT_ROSTER];
+  const headImageCache = new Map();
+
+  function loadCustomFighters() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        parsed.forEach(f => {
+          if (f && f.id && f.name && ARCHETYPES[f.archetype]) {
+            roster.push(f);
+            if (f.customHead) cacheHeadImage(f.id, f.customHead);
+          }
+        });
+      }
+    } catch (_) {}
+  }
+
+  function saveCustomFighters() {
+    try {
+      const customs = roster.filter(f => f.isCustom);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(customs));
+    } catch (_) {}
+  }
+
+  // =========================================================================
+  // 2B. CHARACTER UPGRADE SYSTEM (1 Win = +1 Point, Max 100 per Stat)
+  // =========================================================================
+  const UPGRADE_STORAGE_KEY = 'sc_pixel_upgrades_v1';
+  const MAX_STAT_POINTS = 100;
+  let upgradesMap = {};
+  let currentUpgradeCharId = 'lamvlog';
+
+  function loadUpgrades() {
+    try {
+      const raw = localStorage.getItem(UPGRADE_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') upgradesMap = parsed;
+      }
+    } catch (_) {}
+  }
+
+  function saveUpgrades() {
+    try {
+      localStorage.setItem(UPGRADE_STORAGE_KEY, JSON.stringify(upgradesMap));
+    } catch (_) {}
+  }
+
+  function getCharUpgrade(charId) {
+    if (!upgradesMap[charId]) {
+      upgradesMap[charId] = { points: 0, wins: 0, speed: 0, power: 0, stamina: 0, hp: 0 };
+    }
+    const u = upgradesMap[charId];
+    u.points = Math.max(0, Number(u.points) || 0);
+    u.wins = Math.max(0, Number(u.wins) || 0);
+    ['speed', 'power', 'stamina', 'hp'].forEach(k => {
+      u[k] = Math.max(0, Math.min(MAX_STAT_POINTS, Number(u[k]) || 0));
+    });
+    return u;
+  }
+
+  function getEffectiveArch(charDef, applyUpgrades = true) {
+    const base = ARCHETYPES[charDef.archetype] || ARCHETYPES.fire;
+    if (!applyUpgrades) {
+      return { ...base, kiRegenInterval: 12, dashCdMax: 34, kiBonus: 0, maxShieldHp: 100 };
+    }
+    const u = getCharUpgrade(charDef.id);
+    return {
+      ...base,
+      maxHp: base.maxHp + u.hp * 4,
+      power: +(base.power + u.power * 0.35).toFixed(2),
+      speed: +(base.speed + u.speed * 0.035).toFixed(2),
+      kiRegenInterval: Math.max(4, Math.round(12 - u.stamina * 0.08)),
+      dashCdMax: Math.max(14, Math.round(34 - u.stamina * 0.18)),
+      kiBonus: Math.floor(u.stamina / 20),
+      maxShieldHp: 100 + Math.round(u.stamina * 0.5)
+    };
+  }
+
+  function updateHeaderPointsBadge() {
+    const c1 = roster[uiState.p1Index] || roster[0];
+    const u = getCharUpgrade(c1.id);
+    const badge = document.getElementById('headerPtsBadge');
+    if (u.points > 0) {
+      badge.textContent = `+${u.points}`;
+      badge.classList.remove('hidden');
+    } else {
+      badge.classList.add('hidden');
+    }
+  }
+
+  function renderUpgradeModal() {
+    const sel = document.getElementById('upgradeCharSelect');
+    sel.innerHTML = '';
+    roster.forEach(c => {
+      const opt = document.createElement('option');
+      opt.value = c.id;
+      const u = getCharUpgrade(c.id);
+      opt.textContent = `${c.name}${u.points > 0 ? ` (+${u.points}đ)` : ''}`;
+      sel.appendChild(opt);
+    });
+    if (!roster.some(c => c.id === currentUpgradeCharId)) {
+      currentUpgradeCharId = (roster[uiState.p1Index] || roster[0]).id;
+    }
+    sel.value = currentUpgradeCharId;
+
+    const charDef = roster.find(c => c.id === currentUpgradeCharId) || roster[0];
+    const u = getCharUpgrade(charDef.id);
+    const eff = getEffectiveArch(charDef, true);
+    const base = ARCHETYPES[charDef.archetype];
+
+    drawPortraitCanvas(document.getElementById('upgradePreview'), charDef, 1);
+    document.getElementById('upgradeWinCount').textContent = `Số trận thắng: ${u.wins} • Hệ: ${base.label}`;
+    document.getElementById('upgradePointsDisplay').textContent = u.points;
+
+    const statConfigs = [
+      { key: 'speed', icon: '⚡', name: 'Tốc độ', color: 'bg-sky-400', detail: `${eff.speed.toFixed(1)} (+${(u.speed * 0.035).toFixed(2)})` },
+      { key: 'power', icon: '💥', name: 'Sức mạnh', color: 'bg-rose-400', detail: `${eff.power.toFixed(1)} (+${(u.power * 0.35).toFixed(1)} sát thương)` },
+      { key: 'stamina', icon: '🔥', name: 'Thể lực', color: 'bg-amber-400', detail: `Hồi Ki nhanh hơn • Lướt CD ${eff.dashCdMax}f` },
+      { key: 'hp', icon: '❤️', name: 'Máu', color: 'bg-emerald-400', detail: `${eff.maxHp} HP (+${u.hp * 4} HP)` }
+    ];
+
+    const rowsEl = document.getElementById('upgradeStatRows');
+    rowsEl.innerHTML = '';
+    statConfigs.forEach(cfg => {
+      const val = u[cfg.key];
+      const canAdd1 = u.points >= 1 && val < MAX_STAT_POINTS;
+      const canAdd5 = u.points >= 5 && val < MAX_STAT_POINTS;
+      const row = document.createElement('div');
+      row.className = 'bg-slate-950/75 border border-slate-800 rounded-xl p-3 flex flex-col gap-1.5';
+      row.innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5">
+            <span>${cfg.icon}</span>
+            <span class="font-bold text-sm text-white">${cfg.name}</span>
+            <span class="text-[11px] text-slate-400 hidden sm:inline">• ${cfg.detail}</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="font-pixel text-xs text-amber-300 mr-1">${val}/${MAX_STAT_POINTS}</span>
+            <button data-stat="${cfg.key}" data-amt="1" type="button" ${canAdd1 ? '' : 'disabled'} class="upg-add-btn px-2.5 py-1 rounded-lg text-xs font-extrabold ${canAdd1 ? 'bg-amber-500 hover:bg-amber-400 text-slate-950 cursor-pointer' : 'bg-slate-800 text-slate-600 cursor-not-allowed'}">+1</button>
+            <button data-stat="${cfg.key}" data-amt="5" type="button" ${canAdd5 ? '' : 'disabled'} class="upg-add-btn px-2 py-1 rounded-lg text-xs font-bold ${canAdd5 ? 'bg-indigo-600 hover:bg-indigo-500 text-white cursor-pointer' : 'bg-slate-800 text-slate-600 cursor-not-allowed'}">+5</button>
+          </div>
+        </div>
+        <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+          <div class="h-full ${cfg.color} transition-all duration-150" style="width:${val}%"></div>
+        </div>
+      `;
+      rowsEl.appendChild(row);
+    });
+
+    rowsEl.querySelectorAll('.upg-add-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.stat;
+        const amt = parseInt(btn.dataset.amt, 10);
+        const cur = getCharUpgrade(currentUpgradeCharId);
+        const add = Math.min(amt, cur.points, MAX_STAT_POINTS - cur[key]);
+        if (add <= 0) return;
+        cur[key] += add;
+        cur.points -= add;
+        saveUpgrades();
+        AudioFX.select();
+        renderUpgradeModal();
+        renderSelectPreviews();
+        updateHeaderPointsBadge();
+      });
+    });
+  }
+
+  function cacheHeadImage(id, dataUrl) {
+    const img = new Image();
+    img.src = dataUrl;
+    headImageCache.set(id, img);
+  }
+
+  // =========================================================================
+  // 3. PIXEL ART CHARACTER RENDERER (Procedural Pixel Body + Custom Pixel Head)
+  // =========================================================================
+  // Detailed Form 2 Pixel Boss Renderer for Jack - J97 (Tall, pale, ribcage, dark claws, elongated screaming face)
+  function drawJackForm2(ctx, charDef, x, y, facing, state, animTick, scale = 3.25, options = {}) {
+    ctx.save();
+    ctx.translate(Math.round(x), Math.round(y));
+    ctx.scale(facing * scale, scale);
+
+    const bob = state === 'idle' ? Math.round(Math.sin(animTick * 0.14) * 1) : 0;
+    const runSwing = state === 'run' ? Math.round(Math.sin(animTick * 0.42) * 5) : 0;
+    const isAtk = state === 'attack1' || state === 'attack2' || state === 'attack3';
+    const isSpec = state === 'special' || state === 'ult';
+    const isHit = state === 'hit';
+    const isStun = state === 'stun';
+    const swayX = isStun ? Math.round(Math.sin(animTick * 0.5) * 2) : 0;
+    const hitFlash = isHit && Math.floor(animTick / 2) % 2 === 0;
+
+    // Eerie crimson-white horror aura
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const auraGrad = ctx.createRadialGradient(0, -28 + bob, 3, 0, -28 + bob, 32);
+    auraGrad.addColorStop(0, isSpec ? '#ef4444cc' : '#a855f788');
+    auraGrad.addColorStop(0.6, '#ef444433');
+    auraGrad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = auraGrad;
+    ctx.fillRect(-34, -64 + bob, 68, 66);
+    ctx.restore();
+
+    if (!options.portrait) {
+      ctx.fillStyle = 'rgba(0,0,0,0.55)';
+      ctx.fillRect(-14, -2, 28, 4);
+    }
+
+    const pale = hitFlash ? '#ffffff' : '#e2e8f0';
+    const shade = hitFlash ? '#ffffff' : '#94a3b8';
+    const dark = '#0f172a';
+    const rib = '#334155';
+
+    // --- LONG LANKY PALE LEGS ---
+    const drawBoneLeg = (lx, ly) => {
+      ctx.fillStyle = dark;
+      ctx.fillRect(lx - 1, ly - 1, 5, 19);
+      ctx.fillStyle = pale;
+      ctx.fillRect(lx, ly, 3, 17);
+      ctx.fillStyle = shade;
+      ctx.fillRect(lx, ly, 1, 17);
+      ctx.fillStyle = rib;
+      ctx.fillRect(lx, ly + 7, 3, 2);
+      ctx.fillStyle = dark;
+      ctx.fillRect(lx - 1, ly + 15, 7, 3);
+      ctx.fillStyle = shade;
+      ctx.fillRect(lx, ly + 16, 5, 2);
+    };
+    drawBoneLeg(-6 - runSwing, -18);
+    drawBoneLeg(3 + runSwing, -18);
+
+    // --- GAUNT TORSO WITH VISIBLE RIBCAGE ---
+    const leanX = isAtk ? 3 : isHit ? -2 : 0;
+    ctx.fillStyle = dark;
+    ctx.fillRect(-5 + leanX, -25 + bob, 10, 9);
+    ctx.fillStyle = shade;
+    ctx.fillRect(-4 + leanX, -24 + bob, 8, 7);
+    ctx.fillStyle = dark;
+    ctx.fillRect(-9 + leanX, -37 + bob, 18, 14);
+    ctx.fillStyle = pale;
+    ctx.fillRect(-8 + leanX, -36 + bob, 16, 12);
+    if (!hitFlash) {
+      ctx.fillStyle = rib;
+      ctx.fillRect(-7 + leanX, -34 + bob, 14, 2);
+      ctx.fillRect(-7 + leanX, -31 + bob, 14, 2);
+      ctx.fillRect(-6 + leanX, -28 + bob, 12, 2);
+      ctx.fillStyle = shade;
+      ctx.fillRect(-1 + leanX, -35 + bob, 2, 10);
+    }
+
+    // --- BACK LONG ARM & DARK CLAWED HAND ---
+    ctx.fillStyle = dark;
+    ctx.fillRect(-12 + leanX, -35 + bob, 4, 18);
+    ctx.fillStyle = pale;
+    ctx.fillRect(-11 + leanX, -34 + bob, 2, 16);
+    ctx.fillStyle = '#090d16';
+    ctx.fillRect(-13 + leanX, -19 + bob, 6, 6);
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(-14 + leanX, -14 + bob, 2, 4);
+    ctx.fillRect(-11 + leanX, -13 + bob, 2, 5);
+    ctx.fillRect(-8 + leanX, -14 + bob, 2, 4);
+
+    // --- TALL ELONGATED PALE SCREAMING HEAD (matching image_e2a9fa.png) ---
+    const hx = -5 + leanX + swayX;
+    const hy = -55 + bob;
+    ctx.fillStyle = dark;
+    ctx.fillRect(hx - 1, hy, 13, 19);
+    ctx.fillStyle = hitFlash ? '#ffffff' : '#f8fafc';
+    ctx.fillRect(hx, hy + 4, 11, 14);
+    if (!hitFlash) {
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(hx, hy + 4, 2, 14);
+    }
+    ctx.fillStyle = '#090d16';
+    ctx.fillRect(hx, hy, 11, 5);
+    ctx.fillRect(hx + 2, hy - 2, 7, 3);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(hx + 4, hy, 2, 3);
+    ctx.fillStyle = dark;
+    ctx.fillRect(hx + 2, hy + 7, 3, 1);
+    ctx.fillRect(hx + 7, hy + 7, 3, 1);
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillRect(hx + 5, hy + 10, 3, 1);
+    ctx.fillStyle = '#090d16';
+    ctx.fillRect(hx + 3, hy + 12, 6, 5);
+    ctx.fillStyle = '#64748b';
+    ctx.fillRect(hx + 4, hy + 14, 4, 2);
+
+    // --- FRONT LONG ARM & GIANT DARK CLAWS ---
+    if (isAtk || isSpec) {
+      ctx.fillStyle = dark;
+      ctx.fillRect(7 + leanX, -35 + bob, 16, 4);
+      ctx.fillStyle = pale;
+      ctx.fillRect(8 + leanX, -34 + bob, 14, 2);
+      ctx.fillStyle = '#090d16';
+      ctx.fillRect(20 + leanX, -37 + bob, 7, 8);
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(26 + leanX, -38 + bob, 6, 2);
+      ctx.fillRect(27 + leanX, -34 + bob, 7, 2);
+      ctx.fillRect(26 + leanX, -30 + bob, 6, 2);
+    } else {
+      ctx.fillStyle = dark;
+      ctx.fillRect(8 + leanX, -35 + bob, 4, 18);
+      ctx.fillStyle = pale;
+      ctx.fillRect(9 + leanX, -34 + bob, 2, 16);
+      ctx.fillStyle = '#090d16';
+      ctx.fillRect(7 + leanX, -19 + bob, 6, 6);
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(7 + leanX, -14 + bob, 2, 4);
+      ctx.fillRect(10 + leanX, -13 + bob, 2, 5);
+      ctx.fillRect(12 + leanX, -14 + bob, 2, 4);
+    }
+
+    ctx.restore();
+  }
+
+  function drawNgocSonForm2(ctx, charDef, x, y, facing, state, animTick, scale = 2.75, options = {}) {
+    // Anh Ba Ngọc Sơn Form 2: Michael Jackson White Suit & Fedora Hat!
+    ctx.save();
+    ctx.translate(Math.round(x), Math.round(y));
+    ctx.scale(facing * scale, scale);
+
+    const isRun = state === 'run';
+    const isAtk = state === 'attack1' || state === 'attack2' || state === 'attack3';
+    const isSpec = state === 'special' || state === 'ult';
+    const isHit = state === 'hit';
+    const isStun = state === 'stun';
+    const isBlock = state === 'block';
+    const isJump = state === 'jump';
+    const hitFlash = isHit && Math.floor(animTick / 2) % 2 === 0;
+    const bob = isRun ? Math.sin(animTick * 0.45) * 1.0 : Math.sin(animTick * 0.14) * 0.8;
+    const moonSlide = isRun ? Math.sin(animTick * 0.48) * 4.5 : 0;
+
+    // Ground shadow
+    if (!options.portrait) {
+      ctx.fillStyle = 'rgba(0,0,0,0.42)';
+      ctx.beginPath();
+      ctx.ellipse(0, 2, 13, 3.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Dazzling silver-gold & neon disco spotlight aura
+    if (options.auraGlow || isSpec || isRun) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const ag = ctx.createRadialGradient(0, -18, 2, 0, -18, 26);
+      ag.addColorStop(0, 'rgba(255,255,255,0.65)');
+      ag.addColorStop(0.5, 'rgba(56,189,248,0.35)');
+      ag.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = ag;
+      ctx.fillRect(-26, -44, 52, 50);
+      ctx.restore();
+    }
+
+    // --- LEGS: Crisp white suit trousers, white socks & black loafers ---
+    const drawMJLeg = (lx, ly, lw, lh, kick = false) => {
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(lx - 1, ly - 1, lw + 2, lh + 2);
+      ctx.fillStyle = hitFlash ? '#ffffff' : '#f1f5f9';
+      ctx.fillRect(lx, ly, lw, lh);
+      if (!hitFlash) {
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(lx, ly, 2, lh);
+        if (kick) {
+          // White sock + black loafer at kick tip
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(lx + lw - 4, ly, 2, lh);
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(lx + lw - 2, ly - 1, 3, lh + 1);
+        }
+      }
+    };
+
+    if (isAtk) {
+      // Iconic MJ High Spin-Kick!
+      drawMJLeg(-5, -12, 4, 12);
+      drawMJLeg(1, -18 + (state === 'attack2' ? -3 : 0), 14, 4, true);
+      // Standing shoe
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(-5, -4, 4, 2);
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(-6, -2, 6, 2);
+    } else if (isJump) {
+      drawMJLeg(-6, -13, 4, 8);
+      drawMJLeg(2, -15, 4, 8);
+    } else if (isRun) {
+      // Smooth Moonwalk gliding feet (sliding heel-toe!)
+      drawMJLeg(-5 - moonSlide, -12, 4, 11);
+      drawMJLeg(1 + moonSlide, -12, 4, 11);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(-5 - moonSlide, -4, 4, 2);
+      ctx.fillRect(1 + moonSlide, -4, 4, 2);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(-6 - moonSlide, -2, 6, 2);
+      ctx.fillRect(1 + moonSlide, -2, 6, 2);
+    } else {
+      drawMJLeg(-5, -12, 4, 11);
+      drawMJLeg(1, -12, 4, 11);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(-5, -4, 4, 2);
+      ctx.fillRect(1, -4, 4, 2);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(-6, -2, 6, 2);
+      ctx.fillRect(1, -2, 6, 2);
+    }
+
+    // --- TORSO: White Smooth Criminal Tuxedo Jacket + Blue Shirt + Black Tie ---
+    const leanX = isAtk ? -2 : (isRun ? 2 : isHit ? -2 : 0);
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(-8 + leanX, -24 + bob, 16, 14);
+    ctx.fillStyle = hitFlash ? '#ffffff' : '#f8fafc';
+    ctx.fillRect(-7 + leanX, -23 + bob, 14, 12);
+    if (!hitFlash) {
+      // Jacket back shading & sharp white lapels
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(-7 + leanX, -23 + bob, 3, 12);
+      // Royal blue dress shirt V-neck & black tie
+      ctx.fillStyle = '#2563eb';
+      ctx.fillRect(-1 + leanX, -23 + bob, 5, 7);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(1 + leanX, -22 + bob, 1, 6);
+      // Gold armband / pocket square glint
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillRect(-5 + leanX, -18 + bob, 2, 2);
+      // Black belt with silver buckle
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(-7 + leanX, -13 + bob, 14, 2);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(0 + leanX, -13 + bob, 2, 2);
+    }
+
+    // Back arm (white suit sleeve)
+    ctx.fillStyle = hitFlash ? '#ffffff' : '#e2e8f0';
+    ctx.fillRect(-9 + leanX, -21 + bob, 3, 8);
+    ctx.fillStyle = hitFlash ? '#ffffff' : charDef.skin;
+    ctx.fillRect(-9 + leanX, -14 + bob, 3, 2);
+
+    // --- HEAD & ICONIC WHITE FEDORA HAT ---
+    const headX = -7 + leanX;
+    const headY = -36 + bob;
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(headX, headY + 1, 14, 12);
+    ctx.fillStyle = hitFlash ? '#ffffff' : charDef.skin;
+    ctx.fillRect(headX + 1, headY + 2, 12, 10);
+    if (!hitFlash) {
+      // Dark hair curls under fedora
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(headX, headY + 2, 3, 7);
+      ctx.fillRect(headX + 11, headY + 2, 2, 4);
+      // Eyes & confident grin
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(headX + 8, headY + 6, 2, 2);
+      ctx.fillRect(headX + 4, headY + 6, 2, 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(headX + 5, headY + 10, 4, 1);
+      // Iconic White Fedora Hat with Black Band!
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(headX - 4, headY + 1, 22, 3); // brim outline
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(headX - 3, headY + 1, 20, 2); // crisp wide white brim
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(headX + 1, headY - 5, 12, 7); // crown outline
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(headX + 2, headY - 4, 10, 5); // white crown
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(headX + 2, headY - 1, 10, 2); // signature black fedora band
+    }
+
+    // --- FRONT ARM (White suit sleeve + Sparkling White MJ Glove!) ---
+    ctx.fillStyle = hitFlash ? '#ffffff' : '#f8fafc';
+    if (isBlock) {
+      ctx.fillRect(5, -24 + bob, 4, 10);
+      ctx.fillStyle = '#38bdf8';
+      ctx.globalAlpha = 0.45;
+      ctx.fillRect(9, -30 + bob, 3, 24);
+      ctx.globalAlpha = 1;
+    } else if (isAtk || isSpec) {
+      // Stylish raised MJ hand holding fedora / flaring glove!
+      ctx.fillRect(5 + leanX, -25 + bob, 8, 3);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(12 + leanX, -26 + bob, 4, 4);
+      if (Math.floor(animTick / 3) % 2 === 0) {
+        ctx.fillStyle = '#fde047';
+        ctx.fillRect(13 + leanX, -27 + bob, 2, 2);
+      }
+    } else {
+      ctx.fillRect(5 + leanX, -21 + bob, 4, 7);
+      // Signature sparkling white glove
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(5 + leanX, -15 + bob, 4, 3);
+      if (Math.floor(animTick / 6) % 2 === 0) {
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(6 + leanX, -14 + bob, 2, 1);
+      }
+    }
+
+    ctx.restore();
+  }
+
+  function drawPixelFighter(ctx, charDef, x, y, facing, state, animTick, scale = 2.6, options = {}) {
+    if (charDef.archetype === 'jack97' && options.form === 2) {
+      drawJackForm2(ctx, charDef, x, y, facing, state, animTick, scale * 1.18, options);
+      return;
+    }
+    if (charDef.archetype === 'ngocson' && options.form === 2) {
+      drawNgocSonForm2(ctx, charDef, x, y, facing, state, animTick, scale * 1.04, options);
+      return;
+    }
+    const arch = ARCHETYPES[charDef.archetype] || ARCHETYPES.fire;
+    ctx.save();
+    ctx.translate(Math.round(x), Math.round(y));
+    ctx.scale(facing * scale, scale);
+
+    const bob = state === 'idle' ? Math.round(Math.sin(animTick * 0.14) * 1) : 0;
+    const runSwing = state === 'run' ? Math.round(Math.sin(animTick * 0.45) * 4) : 0;
+    const isAtk = state === 'attack1' || state === 'attack2' || state === 'attack3';
+    const isSpec = state === 'special' || state === 'ult';
+    const isHit = state === 'hit';
+    const isBlock = state === 'block';
+    const isJump = state === 'jump';
+
+    const isStun = state === 'stun';
+    const swayX = isStun ? Math.round(Math.sin(animTick * 0.5) * 2) : 0;
+
+    // Soft radial + pixel rising anime aura when charging/ulting or MAX Ki
+    if (options.auraGlow || isSpec) {
+      const pulse = Math.sin(animTick * 0.45) * 2.5;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const auraGrad = ctx.createRadialGradient(0, -20 + bob, 2, 0, -20 + bob, 24 + pulse);
+      auraGrad.addColorStop(0, charDef.aura);
+      auraGrad.addColorStop(0.55, charDef.aura + '55');
+      auraGrad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = auraGrad;
+      ctx.fillRect(-26, -46 + bob, 52, 50);
+      // Rising pixel energy wisps
+      ctx.fillStyle = '#ffffff';
+      ctx.globalAlpha = 0.55;
+      for (let w = 0; w < 4; w++) {
+        const wx = -9 + w * 6;
+        const wy = -6 - ((animTick * 2 + w * 9) % 34);
+        ctx.fillRect(wx, wy, 2, 5);
+      }
+      ctx.restore();
+    }
+
+    // Ground ellipse-style pixel shadow (only if not in portrait mode)
+    if (!options.portrait) {
+      ctx.fillStyle = 'rgba(0,0,0,0.48)';
+      ctx.fillRect(-11, -2, 22, 4);
+      ctx.fillStyle = 'rgba(0,0,0,0.28)';
+      ctx.fillRect(-13, -1, 26, 2);
+    }
+
+    // Flash white when taking hit
+    const hitFlash = isHit && Math.floor(animTick / 2) % 2 === 0;
+
+    // --- LEGS (with crisp pixel outline & shading) ---
+    const drawLeg = (lx, ly, lw, lh) => {
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(lx - 1, ly - 1, lw + 2, lh + 2);
+      ctx.fillStyle = hitFlash ? '#ffffff' : charDef.pants;
+      ctx.fillRect(lx, ly, lw, lh);
+      if (!hitFlash) {
+        if (charDef.hairStyle === 'ngocson_tank') {
+          // Camouflage (rằn ri) patches
+          ctx.fillStyle = '#3f4d36';
+          ctx.fillRect(lx, ly + 1, 3, 3);
+          ctx.fillRect(lx + 2, ly + 6, 3, 3);
+          ctx.fillStyle = '#9ca986';
+          ctx.fillRect(lx + 2, ly + 2, 2, 2);
+          ctx.fillStyle = '#1f2937';
+          ctx.fillRect(lx + 1, ly + 5, 2, 2);
+        } else {
+          ctx.fillStyle = 'rgba(255,255,255,0.16)';
+          ctx.fillRect(lx + lw - 2, ly, 2, lh);
+        }
+      }
+    };
+    if (isJump) {
+      drawLeg(-6, -12, 5, 8);
+      drawLeg(2, -14, 5, 8);
+    } else if (state === 'run') {
+      drawLeg(-6 - runSwing, -11, 5, 10);
+      drawLeg(1 + runSwing, -11, 5, 10);
+    } else if (state === 'attack3') {
+      drawLeg(-6, -11, 5, 11);
+      drawLeg(2, -14, 10, 4);
+    } else {
+      drawLeg(-6, -11, 5, 11);
+      drawLeg(1, -11, 5, 11);
+    }
+    // Boots / Sandals
+    ctx.fillStyle = hitFlash ? '#ffffff' : (charDef.id === 'lamvlog' ? '#0284c7' : '#0f172a');
+    if (state !== 'attack3' && !isJump) {
+      ctx.fillRect(-6 - runSwing, -3, 6, 3);
+      ctx.fillRect(1 + runSwing, -3, 6, 3);
+      ctx.fillStyle = 'rgba(255,255,255,0.35)';
+      ctx.fillRect(-5 - runSwing, -3, 4, 1);
+      ctx.fillRect(2 + runSwing, -3, 4, 1);
+    }
+
+    // --- TORSO (with outline, chest highlight & shading) ---
+    const leanX = isAtk ? 2 : isHit ? -2 : 0;
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(-8 + leanX, -23 + bob, 16, 14);
+    ctx.fillStyle = hitFlash ? '#ffffff' : charDef.outfit;
+    ctx.fillRect(-7 + leanX, -22 + bob, 14, 12);
+    if (!hitFlash) {
+      // Shaded back half & lit front chest
+      ctx.fillStyle = 'rgba(0,0,0,0.22)';
+      ctx.fillRect(-7 + leanX, -22 + bob, 4, 12);
+      ctx.fillStyle = 'rgba(255,255,255,0.2)';
+      ctx.fillRect(2 + leanX, -21 + bob, 4, 7);
+    }
+    if (charDef.hairStyle === 'ngocson_tank' && !hitFlash) {
+      // Muscular bare shoulders & deep U-neck chest
+      ctx.fillStyle = charDef.skin;
+      ctx.fillRect(-7 + leanX, -22 + bob, 3, 5);
+      ctx.fillRect(4 + leanX, -22 + bob, 3, 5);
+      ctx.fillRect(-2 + leanX, -22 + bob, 5, 5);
+      // Light-gray tank top straps & U-neck trim
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(-4 + leanX, -22 + bob, 2, 5);
+      ctx.fillRect(3 + leanX, -22 + bob, 2, 5);
+      ctx.fillRect(-3 + leanX, -17 + bob, 7, 1);
+      // Red ruby/jade pendant on black cord
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(-1 + leanX, -22 + bob, 1, 3);
+      ctx.fillRect(2 + leanX, -22 + bob, 1, 3);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(0 + leanX, -20 + bob, 2, 3);
+      ctx.fillStyle = '#dc2626';
+      ctx.fillRect(0 + leanX, -19 + bob, 2, 2);
+      // Teal-trimmed belt & black round buckle
+      ctx.fillStyle = '#2dd4bf';
+      ctx.fillRect(-7 + leanX, -13 + bob, 14, 3);
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(-7 + leanX, -12 + bob, 14, 1);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(-1 + leanX, -13 + bob, 3, 3);
+    } else if (charDef.hairStyle === 'j97_parted' && !hitFlash) {
+      // Deep crimson open blazer with notched lapels, bare tattooed chest & double silver-gold chains
+      ctx.fillStyle = '#540911'; // blazer shadow lapel
+      ctx.fillRect(-2 + leanX, -22 + bob, 8, 12);
+      ctx.fillStyle = charDef.skin; // open V-neck bare chest
+      ctx.fillRect(0 + leanX, -22 + bob, 4, 10);
+      ctx.fillRect(1 + leanX, -12 + bob, 2, 2);
+      // Chest tattoo detail
+      ctx.fillStyle = 'rgba(30, 41, 59, 0.58)';
+      ctx.fillRect(0 + leanX, -19 + bob, 3, 1);
+      ctx.fillRect(1 + leanX, -18 + bob, 3, 2);
+      ctx.fillRect(0 + leanX, -16 + bob, 2, 2);
+      ctx.fillRect(2 + leanX, -15 + bob, 2, 1);
+      // Double layered chain necklace
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(0 + leanX, -21 + bob, 4, 1);
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillRect(1 + leanX, -20 + bob, 2, 1);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(0 + leanX, -17 + bob, 1, 2);
+      ctx.fillRect(3 + leanX, -17 + bob, 1, 2);
+      ctx.fillRect(1 + leanX, -15 + bob, 2, 1);
+      // Crisp crimson lapel highlights
+      ctx.fillStyle = '#a81c2a';
+      ctx.fillRect(-2 + leanX, -21 + bob, 2, 9);
+      ctx.fillRect(4 + leanX, -21 + bob, 2, 9);
+    } else {
+      // Belt / Sash + Buckle
+      ctx.fillStyle = hitFlash ? '#ffffff' : charDef.aura;
+      ctx.fillRect(-7 + leanX, -13 + bob, 14, 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(-1 + leanX, -13 + bob, 3, 2);
+      // Collar detail
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(-3 + leanX, -22 + bob, 6, 2);
+    }
+    // Flowing scarf / headband tail
+    if (charDef.hairStyle === 'bandana' || charDef.id === 'blaze') {
+      const wave = Math.round(Math.sin(animTick * 0.35) * 2);
+      ctx.fillStyle = charDef.aura;
+      ctx.fillRect(-11 + leanX, -22 + bob + wave, 4, 2);
+      ctx.fillRect(-14 + leanX, -21 + bob + wave, 3, 2);
+    }
+
+    // --- BACK ARM ---
+    if (charDef.hairStyle === 'j97_parted' && !hitFlash) {
+      ctx.fillStyle = charDef.outfit;
+      ctx.fillRect(-9 + leanX, -21 + bob, 3, 6);
+      ctx.fillStyle = charDef.skin;
+      ctx.fillRect(-9 + leanX, -15 + bob, 3, 2);
+    } else {
+      ctx.fillStyle = hitFlash ? '#ffffff' : charDef.skin;
+      ctx.fillRect(-9 + leanX, -20 + bob, 3, 7);
+    }
+
+    // --- HEAD (Custom Pixel Photo OR Procedural Anime Pixel Head) ---
+    const headX = -7 + leanX;
+    const headY = -36 + bob;
+    const cachedImg = charDef.customHead ? headImageCache.get(charDef.id) : null;
+
+    if (cachedImg && cachedImg.complete && cachedImg.naturalWidth > 0) {
+      // Crisp pixel outline around custom photo head
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(headX - 1, headY - 1, 16, 16);
+      ctx.drawImage(cachedImg, headX, headY, 14, 14);
+      if (hitFlash) {
+        ctx.fillStyle = 'rgba(255,255,255,0.65)';
+        ctx.fillRect(headX, headY, 14, 14);
+      }
+    } else {
+      // Neck shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.28)';
+      ctx.fillRect(headX + 4 + swayX, headY + 13, 6, 2);
+      // Crisp Head Outline
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(headX + swayX, headY + 1, 14, 13);
+      // Face base + cheek shading
+      ctx.fillStyle = hitFlash ? '#ffffff' : charDef.skin;
+      ctx.fillRect(headX + 1 + swayX, headY + 2, 12, 11);
+      if (!hitFlash) {
+        ctx.fillStyle = 'rgba(0,0,0,0.12)';
+        ctx.fillRect(headX + 1 + swayX, headY + 2, 3, 11);
+        ctx.fillRect(headX + 1 + swayX, headY + 11, 12, 2);
+      }
+      // Expressive Eyes & Eyebrows
+      ctx.fillStyle = '#0f172a';
+      if (isStun || isHit) {
+        // Shocked / dizzy eyes
+        ctx.fillRect(headX + 8 + swayX, headY + 6, 3, 3);
+        ctx.fillRect(headX + 4 + swayX, headY + 6, 2, 3);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(headX + 9 + swayX, headY + 7, 1, 1);
+      } else {
+        ctx.fillRect(headX + 8 + swayX, headY + 6, 2, 3);
+        ctx.fillRect(headX + 4 + swayX, headY + 6, 2, 3);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(headX + 9 + swayX, headY + 6, 1, 1);
+        ctx.fillRect(headX + 5 + swayX, headY + 6, 1, 1);
+        if (isAtk || isSpec) {
+          // Fierce anime battle eyebrows
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(headX + 7 + swayX, headY + 5, 4, 1);
+          ctx.fillRect(headX + 3 + swayX, headY + 5, 3, 1);
+        }
+      }
+
+      // Layered Hair with specular sheen
+      ctx.fillStyle = hitFlash ? '#ffffff' : charDef.hair;
+      ctx.fillRect(headX + swayX, headY, 14, 4);
+      ctx.fillRect(headX - 1 + swayX, headY + 2, 3, 6);
+      if (!hitFlash) {
+        ctx.fillStyle = 'rgba(255,255,255,0.28)';
+        ctx.fillRect(headX + 3 + swayX, headY + 1, 7, 1);
+      }
+      if (charDef.hairStyle === 'spiky') {
+        ctx.fillRect(headX + 1, headY - 3, 3, 3);
+        ctx.fillRect(headX + 6, headY - 4, 4, 4);
+        ctx.fillRect(headX + 11, headY - 2, 3, 3);
+      } else if (charDef.hairStyle === 'long') {
+        ctx.fillRect(headX - 2, headY + 4, 4, 11);
+        ctx.fillRect(headX + 2, headY - 2, 9, 2);
+      } else if (charDef.hairStyle === 'bandana') {
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(headX, headY + 3, 14, 2);
+        ctx.fillRect(headX - 4, headY + 4, 4, 2);
+      } else if (charDef.hairStyle === 'short_smile') {
+        // Neat short hair & friendly smile (Lâm Vlog signature)
+        ctx.fillRect(headX + 2, headY - 1, 10, 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(headX + 5, headY + 10, 5, 2);
+      } else if (charDef.hairStyle === 'ngocson_tank') {
+        // Voluminous swept-up black hair + radiant white smile (Anh Ba Ngọc Sơn)
+        if (!hitFlash) {
+          ctx.fillStyle = '#111827';
+          ctx.fillRect(headX + swayX, headY - 3, 13, 4);
+          ctx.fillRect(headX + 2 + swayX, headY - 4, 8, 2);
+          ctx.fillStyle = '#334155';
+          ctx.fillRect(headX + 3 + swayX, headY - 3, 5, 1);
+          // Bright friendly toothy smile
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(headX + 5 + swayX, headY + 10, 5, 2);
+        }
+      } else if (charDef.hairStyle === 'j97_parted') {
+        // Voluminous tousled platinum-blonde hair + gold cross earring (Jack - J97 Form 1)
+        if (!hitFlash) {
+          // Honey-blonde root shadow & back volume
+          ctx.fillStyle = '#a67c46';
+          ctx.fillRect(headX - 2 + swayX, headY + 1, 4, 7);
+          ctx.fillRect(headX + 11 + swayX, headY + 1, 4, 5);
+          // Main swept-up tousled blonde crown
+          ctx.fillStyle = '#e8c68e';
+          ctx.fillRect(headX - 1 + swayX, headY - 3, 14, 5);
+          ctx.fillRect(headX + 2 + swayX, headY - 4, 9, 2);
+          // Wispy parted bangs framing forehead
+          ctx.fillRect(headX + 1 + swayX, headY + 2, 3, 3);
+          ctx.fillRect(headX + 6 + swayX, headY + 2, 2, 3);
+          ctx.fillRect(headX + 9 + swayX, headY + 2, 4, 3);
+          // Bright platinum highlights
+          ctx.fillStyle = '#fff3cf';
+          ctx.fillRect(headX + 2 + swayX, headY - 3, 6, 2);
+          ctx.fillRect(headX + 7 + swayX, headY - 1, 4, 1);
+          ctx.fillRect(headX + 1 + swayX, headY, 3, 1);
+          // Subtle warm lips
+          ctx.fillStyle = '#c26b6b';
+          ctx.fillRect(headX + 6 + swayX, headY + 10, 3, 1);
+          // Dangling gold cross earring
+          ctx.fillStyle = '#fbbf24';
+          ctx.fillRect(headX + 1 + swayX, headY + 8, 1, 4);
+          ctx.fillStyle = '#fef08a';
+          ctx.fillRect(headX + swayX, headY + 10, 3, 1);
+        } else {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(headX - 1 + swayX, headY - 3, 14, 5);
+        }
+      }
+    }
+
+    // --- FRONT ARM & WEAPON / ATTACK EFFECTS ---
+    ctx.fillStyle = hitFlash ? '#ffffff' : (charDef.hairStyle === 'j97_parted' ? charDef.outfit : charDef.skin);
+    if (isBlock) {
+      // Guard stance
+      ctx.fillRect(5, -23 + bob, 4, 10);
+      if (charDef.hairStyle === 'j97_parted' && !hitFlash) {
+        ctx.fillStyle = charDef.skin;
+        ctx.fillRect(5, -23 + bob, 4, 3);
+      }
+      ctx.fillStyle = '#38bdf8';
+      ctx.globalAlpha = 0.45;
+      ctx.fillRect(9, -30 + bob, 3, 24);
+      ctx.globalAlpha = 1;
+    } else if (isAtk || isSpec) {
+      // Extended punch / slash / blast arm
+      ctx.fillRect(5 + leanX, -20 + bob, 10, 4);
+      if (charDef.hairStyle === 'j97_parted' && !hitFlash) {
+        ctx.fillStyle = charDef.skin;
+        ctx.fillRect(12 + leanX, -20 + bob, 3, 4);
+      }
+      if (arch.weapon === 'sword') {
+        // Pixel sword slash
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(14 + leanX, -26 + bob, 4, 14);
+        ctx.fillStyle = charDef.aura;
+        ctx.fillRect(16 + leanX, -28 + bob, 8, 18);
+      } else if (arch.weapon === 'kunai') {
+        ctx.fillStyle = '#fde047';
+        ctx.fillRect(14 + leanX, -21 + bob, 9, 3);
+      } else if (arch.weapon === 'paddle') {
+        // Swinging red ping-pong paddle + cyan-white motion arc
+        ctx.fillStyle = '#d97706';
+        ctx.fillRect(13 + leanX, -20 + bob, 4, 3);
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(16 + leanX, -24 + bob, 7, 9);
+        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(17 + leanX, -23 + bob, 5, 7);
+        ctx.fillStyle = 'rgba(45, 212, 191, 0.6)';
+        ctx.fillRect(22 + leanX, -26 + bob, 3, 13);
+      } else if (arch.weapon === 'palm') {
+        // Dán Lâm Thập Bát Chưởng golden palm wave
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(13 + leanX, -25 + bob, 5, 13);
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(17 + leanX, -27 + bob, 5, 17);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(15 + leanX, -22 + bob, 3, 7);
+      } else {
+        // Energy fist aura
+        ctx.fillStyle = charDef.aura;
+        ctx.fillRect(13 + leanX, -22 + bob, 7, 7);
+      }
+    } else {
+      ctx.fillRect(5 + leanX, -20 + bob, 4, 8);
+      if (arch.weapon === 'sword') {
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(7 + leanX, -25 + bob, 2, 13);
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillRect(6 + leanX, -14 + bob, 4, 2);
+      } else if (arch.weapon === 'paddle') {
+        // Holding red ping-pong paddle at ready
+        ctx.fillStyle = '#d97706';
+        ctx.fillRect(7 + leanX, -16 + bob, 3, 4);
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(6 + leanX, -24 + bob, 7, 8);
+        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(7 + leanX, -23 + bob, 5, 6);
+        ctx.fillStyle = 'rgba(255,255,255,0.45)';
+        ctx.fillRect(8 + leanX, -22 + bob, 2, 2);
+      }
+    }
+
+    ctx.restore();
+  }
+
+  // =========================================================================
+  // 4. PHOTO-TO-PIXEL STUDIO (Client-Side Face Cropper & Pixelizer)
+  // =========================================================================
+  const forgeState = {
+    sourceImg: null,
+    zoom: 1.3,
+    offsetX: 0,
+    offsetY: -8,
+    pixelRes: 16,
+    latestHeadDataUrl: null
+  };
+
+  function buildPixelHeadDataUrl() {
+    if (!forgeState.sourceImg) return null;
+    const res = forgeState.pixelRes;
+    const off = document.createElement('canvas');
+    off.width = res;
+    off.height = res;
+    const octx = off.getContext('2d');
+    octx.imageSmoothingEnabled = true;
+
+    const img = forgeState.sourceImg;
+    const minSide = Math.min(img.width, img.height);
+    const cropSize = minSide / forgeState.zoom;
+    const cx = img.width / 2 + (forgeState.offsetX / 100) * minSide;
+    const cy = img.height / 2 + (forgeState.offsetY / 100) * minSide;
+    const sx = cx - cropSize / 2;
+    const sy = cy - cropSize / 2;
+
+    octx.clearRect(0, 0, res, res);
+    octx.drawImage(img, sx, sy, cropSize, cropSize, 0, 0, res, res);
+
+    // Subtle 16-bit color quantization for authentic pixel-art comic look
+    const imgData = octx.getImageData(0, 0, res, res);
+    const d = imgData.data;
+    const step = 28;
+    for (let i = 0; i < d.length; i += 4) {
+      d[i] = Math.min(255, Math.round(d[i] / step) * step);
+      d[i + 1] = Math.min(255, Math.round(d[i + 1] / step) * step);
+      d[i + 2] = Math.min(255, Math.round(d[i + 2] / step) * step);
+    }
+    octx.putImageData(imgData, 0, 0);
+    return off.toDataURL('image/png');
+  }
+
+  function renderForgePreview() {
+    const canvas = document.getElementById('forgePreview');
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Subtle arena floor in preview
+    const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+    grad.addColorStop(0, '#1e1b4b');
+    grad.addColorStop(1, '#0f172a');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(0, 108, canvas.width, 20);
+
+    const previewDef = {
+      id: '__forge_preview__',
+      name: document.getElementById('charNameInput').value.trim() || 'Võ Sĩ Mới',
+      archetype: document.getElementById('charArchetype').value,
+      hair: '#0f172a',
+      skin: '#fcd5b5',
+      outfit: document.getElementById('colorOutfit').value,
+      pants: document.getElementById('colorPants').value,
+      aura: document.getElementById('colorAura').value,
+      hairStyle: 'spiky',
+      customHead: forgeState.latestHeadDataUrl
+    };
+
+    if (forgeState.latestHeadDataUrl) {
+      const img = new Image();
+      img.onload = () => {
+        headImageCache.set('__forge_preview__', img);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(0, 108, canvas.width, 20);
+        drawPixelFighter(ctx, previewDef, 64, 108, 1, 'idle', 4, 2.5, { auraGlow: true });
+      };
+      img.src = forgeState.latestHeadDataUrl;
+    } else {
+      headImageCache.delete('__forge_preview__');
+      drawPixelFighter(ctx, previewDef, 64, 108, 1, 'idle', 4, 2.5, { auraGlow: true });
+    }
+  }
+
+  function updateForgeFromPhoto() {
+    if (forgeState.sourceImg) {
+      forgeState.latestHeadDataUrl = buildPixelHeadDataUrl();
+    }
+    renderForgePreview();
+  }
+
+  // =========================================================================
+  // 5. UI STATE: ROSTER & SELECT SCREEN
+  // =========================================================================
+  const uiState = {
+    mode: '1p', // '1p' | '2p'
+    stage: 'sunset',
+    p1Index: 6,
+    p2Index: 5,
+    activePickSlot: 1 // 1 or 2
+  };
+
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.remove('hidden');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => el.classList.add('hidden'), 2600);
+  }
+
+  function renderStatBars(containerId, charDef, colorClass, showUpgrades = true) {
+    const a = getEffectiveArch(charDef, showUpgrades);
+    const u = showUpgrades ? getCharUpgrade(charDef.id) : { hp: 0, power: 0, speed: 0, stamina: 0 };
+    const hpPct = Math.min(100, Math.round((a.maxHp / 600) * 100));
+    const pwrPct = Math.min(100, Math.round((a.power / 50) * 100));
+    const spdPct = Math.min(100, Math.round((a.speed / 9) * 100));
+    const stmPct = Math.min(100, Math.max(15, u.stamina));
+    const tag = (v) => v > 0 ? `<span class="text-amber-300 font-bold ml-1">+${v}</span>` : '';
+    document.getElementById(containerId).innerHTML = `
+      <div class="flex items-center gap-2"><span class="w-14 text-slate-400">Máu${tag(u.hp)}</span><div class="flex-1 h-1.5 bg-slate-800 rounded overflow-hidden"><div class="h-full ${colorClass}" style="width:${hpPct}%"></div></div></div>
+      <div class="flex items-center gap-2"><span class="w-14 text-slate-400">Công${tag(u.power)}</span><div class="flex-1 h-1.5 bg-slate-800 rounded overflow-hidden"><div class="h-full ${colorClass}" style="width:${pwrPct}%"></div></div></div>
+      <div class="flex items-center gap-2"><span class="w-14 text-slate-400">Tốc${tag(u.speed)}</span><div class="flex-1 h-1.5 bg-slate-800 rounded overflow-hidden"><div class="h-full ${colorClass}" style="width:${spdPct}%"></div></div></div>
+      <div class="flex items-center gap-2"><span class="w-14 text-slate-400">Thể lực${tag(u.stamina)}</span><div class="flex-1 h-1.5 bg-slate-800 rounded overflow-hidden"><div class="h-full ${colorClass}" style="width:${stmPct}%"></div></div></div>
+    `;
+  }
+
+  function drawPortraitCanvas(canvas, charDef, facing) {
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    drawPixelFighter(ctx, charDef, canvas.width / 2, canvas.height - 6, facing, 'idle', 0, 1.7, { portrait: true, auraGlow: true });
+  }
+
+  function renderSelectPreviews() {
+    const c1 = roster[uiState.p1Index] || roster[0];
+    const c2 = roster[uiState.p2Index] || roster[1] || roster[0];
+    const a1 = ARCHETYPES[c1.archetype];
+    const a2 = ARCHETYPES[c2.archetype];
+
+    document.getElementById('p1Name').textContent = c1.name;
+    document.getElementById('p1Title').textContent = `${a1.label} • ${a1.desc}`;
+    renderStatBars('p1Stats', c1, 'bg-sky-400', true);
+    drawPortraitCanvas(document.getElementById('previewP1'), c1, 1);
+
+    document.getElementById('p2Name').textContent = c2.name;
+    document.getElementById('p2Title').textContent = `${a2.label} • ${a2.desc}`;
+    document.getElementById('p2Badge').textContent = uiState.mode === '1p' ? 'AI' : '2P';
+    renderStatBars('p2Stats', c2, 'bg-rose-400', uiState.mode === '2p');
+    drawPortraitCanvas(document.getElementById('previewP2'), c2, -1);
+    updateHeaderPointsBadge();
+
+    document.getElementById('activeSlotLabel').textContent = uiState.activePickSlot === 1 ? '1P' : (uiState.mode === '1p' ? 'AI' : '2P');
+    document.getElementById('activeSlotLabel').className = uiState.activePickSlot === 1 ? 'text-sky-400' : 'text-rose-400';
+
+    document.getElementById('pickSlotP1').className = uiState.activePickSlot === 1
+      ? 'px-2 py-1 rounded bg-sky-600 text-white font-bold'
+      : 'px-2 py-1 rounded bg-slate-800 text-slate-300 font-bold';
+    document.getElementById('pickSlotP2').className = uiState.activePickSlot === 2
+      ? 'px-2 py-1 rounded bg-rose-600 text-white font-bold'
+      : 'px-2 py-1 rounded bg-slate-800 text-slate-300 font-bold';
+    document.getElementById('pickSlotP2').textContent = uiState.mode === '1p' ? 'Chọn AI' : 'Chọn 2P';
+  }
+
+  function renderRosterGrid() {
+    const grid = document.getElementById('rosterGrid');
+    grid.innerHTML = '';
+    document.getElementById('rosterCount').textContent = `${roster.length} nhân vật`;
+
+    roster.forEach((charDef, idx) => {
+      const card = document.createElement('div');
+      let selClass = '';
+      if (idx === uiState.p1Index && idx === uiState.p2Index) selClass = 'selected-both';
+      else if (idx === uiState.p1Index) selClass = 'selected-p1';
+      else if (idx === uiState.p2Index) selClass = 'selected-p2';
+
+      card.className = `fighter-card relative cursor-pointer bg-slate-950/90 hover:bg-slate-800/90 border border-slate-700/80 rounded-xl p-2 flex flex-col items-center gap-1.5 transition ${selClass}`;
+
+      const cv = document.createElement('canvas');
+      cv.width = 64;
+      cv.height = 64;
+      cv.className = 'w-14 h-14 rounded-lg bg-slate-900';
+      drawPortraitCanvas(cv, charDef, 1);
+
+      const nameEl = document.createElement('div');
+      nameEl.className = 'text-xs font-bold text-white truncate w-full text-center';
+      nameEl.textContent = charDef.name;
+
+      const tagEl = document.createElement('div');
+      tagEl.className = 'text-[10px] text-slate-400';
+      tagEl.textContent = ARCHETYPES[charDef.archetype].label;
+
+      card.appendChild(cv);
+      card.appendChild(nameEl);
+      card.appendChild(tagEl);
+
+      // P1 / P2 Corner Badges
+      if (idx === uiState.p1Index) {
+        const b1 = document.createElement('span');
+        b1.className = 'absolute top-1.5 left-1.5 px-1 py-0.5 rounded bg-sky-500 text-slate-950 font-pixel text-[8px]';
+        b1.textContent = '1P';
+        card.appendChild(b1);
+      }
+      if (idx === uiState.p2Index) {
+        const b2 = document.createElement('span');
+        b2.className = 'absolute top-1.5 right-1.5 px-1 py-0.5 rounded bg-rose-500 text-white font-pixel text-[8px]';
+        b2.textContent = uiState.mode === '1p' ? 'AI' : '2P';
+        card.appendChild(b2);
+      }
+
+      // Delete button for custom photo fighters
+      if (charDef.isCustom) {
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.textContent = '✕';
+        del.title = 'Xóa nhân vật tự tạo';
+        del.className = 'absolute bottom-1.5 right-1.5 w-5 h-5 rounded bg-slate-800 hover:bg-rose-600 text-[10px] text-slate-300 hover:text-white flex items-center justify-center';
+        del.addEventListener('click', (e) => {
+          e.stopPropagation();
+          roster = roster.filter(item => item.id !== charDef.id);
+          if (uiState.p1Index >= roster.length) uiState.p1Index = 0;
+          if (uiState.p2Index >= roster.length) uiState.p2Index = Math.min(1, roster.length - 1);
+          saveCustomFighters();
+          renderRosterGrid();
+          renderSelectPreviews();
+          showToast(`Đã xóa ${charDef.name}`);
+        });
+        card.appendChild(del);
+      }
+
+      card.addEventListener('click', () => {
+        AudioFX.select();
+        if (uiState.activePickSlot === 1) {
+          uiState.p1Index = idx;
+          uiState.activePickSlot = 2;
+        } else {
+          uiState.p2Index = idx;
+          uiState.activePickSlot = 1;
+        }
+        renderRosterGrid();
+        renderSelectPreviews();
+      });
+
+      grid.appendChild(card);
+    });
+  }
+
+  // =========================================================================
+  // 6. CORE 2D FIGHTING GAME ENGINE (HTML5 CANVAS)
+  // =========================================================================
+  const W = 960;
+  const H = 540;
+  const GROUND_Y = 468;
+  const GRAVITY = 0.72;
+
+  const game = {
+    running: false,
+    paused: false,
+    rafId: null,
+    tick: 0,
+    hitStop: 0,
+    shake: 0,
+    round: 1,
+    p1Wins: 0,
+    p2Wins: 0,
+    timer: 99,
+    timerAccum: 0,
+    bannerText: '',
+    bannerTimer: 0,
+    roundOver: false,
+    matchOver: false,
+    fighters: [],
+    projectiles: [],
+    particles: [],
+    vfx: [],
+    popups: [],
+    afterimages: [],
+    ultFlash: 0,
+    ultCutIn: null,
+    discoDomain: null
+  };
+
+  const keys = {};
+  const touchState = { left: false, right: false, block: false, jump: false, attack: false, dash: false, special: false, ult: false };
+
+  function createFighter(charDef, slot) {
+    const applyUpg = slot === 1 || uiState.mode === '2p';
+    const arch = getEffectiveArch(charDef, applyUpg);
+    return {
+      slot,
+      def: charDef,
+      arch,
+      x: slot === 1 ? 230 : W - 230,
+      y: GROUND_Y,
+      vx: 0,
+      vy: 0,
+      facing: slot === 1 ? 1 : -1,
+      hp: arch.maxHp,
+      displayHp: arch.maxHp,
+      maxHp: arch.maxHp,
+      ki: 30,
+      maxKi: 100,
+      shieldHp: arch.maxShieldHp || 100,
+      maxShieldHp: arch.maxShieldHp || 100,
+      form: 1,
+      burnTimer: 0,
+      slamPhase: 0,
+      moonwalkDashTimer: 0,
+      moonwalkDir: 1,
+      danceStumbleCd: 0,
+      state: 'idle',
+      stateTimer: 0,
+      comboStep: 0,
+      comboWindow: 0,
+      comboHits: 0,
+      comboDisplayTimer: 0,
+      invuln: 0,
+      dashCd: 0,
+      blockHoldFrames: 0,
+      hasHitThisSwing: false,
+      aiThinkTimer: 0,
+      prevInputs: {}
+    };
+  }
+
+  function spawnParticles(x, y, color, count = 12, speed = 6) {
+    for (let i = 0; i < count; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = (0.3 + Math.random() * 0.9) * speed;
+      game.particles.push({
+        x, y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 1.2,
+        size: 3 + Math.floor(Math.random() * 5),
+        color,
+        life: 16 + Math.floor(Math.random() * 16),
+        maxLife: 32
+      });
+    }
+  }
+
+  function spawnVFX(v) {
+    game.vfx.push({ maxLife: v.life, ...v });
+  }
+
+  function spawnPopup(x, y, text, color = '#fde047', size = 16) {
+    game.popups.push({ x, y, text, color, size, life: 42, vy: -1.4 });
+  }
+
+  function startRound(isNewMatch = false) {
+    if (isNewMatch) {
+      game.round = 1;
+      game.p1Wins = 0;
+      game.p2Wins = 0;
+      game.matchOver = false;
+    }
+    const c1 = roster[uiState.p1Index] || roster[0];
+    const c2 = roster[uiState.p2Index] || roster[1] || roster[0];
+    game.fighters = [createFighter(c1, 1), createFighter(c2, 2)];
+    game.projectiles = [];
+    game.particles = [];
+    game.vfx = [];
+    game.popups = [];
+    game.afterimages = [];
+    game.timer = 99;
+    game.timerAccum = 0;
+    game.hitStop = 0;
+    game.shake = 0;
+    game.ultFlash = 0;
+    game.ultCutIn = null;
+    game.discoDomain = null;
+    game.roundOver = false;
+    game.bannerText = `HIỆP ${game.round} — CHIẾN!`;
+    game.bannerTimer = 85;
+    document.getElementById('battleOverlay').classList.add('hidden');
+  }
+
+  function getPlayerInputs(slot) {
+    if (slot === 1) {
+      return {
+        left: !!(keys['KeyA'] || touchState.left),
+        right: !!(keys['KeyD'] || touchState.right),
+        block: !!(keys['KeyS'] || keys['ShiftLeft'] || keys['KeyQ'] || touchState.block),
+        jump: !!(keys['KeyW'] || keys['KeyK'] || touchState.jump),
+        attack: !!(keys['KeyJ'] || touchState.attack),
+        dash: !!(keys['KeyL'] || touchState.dash),
+        special: !!(keys['KeyU'] || touchState.special),
+        ult: !!(keys['KeyI'] || touchState.ult)
+      };
+    }
+    // Slot 2
+    if (uiState.mode === '2p') {
+      return {
+        left: !!keys['ArrowLeft'],
+        right: !!keys['ArrowRight'],
+        block: !!(keys['ArrowDown'] || keys['Numpad0'] || keys['ShiftRight']),
+        jump: !!(keys['ArrowUp'] || keys['Numpad2'] || keys['Digit2']),
+        attack: !!(keys['Numpad1'] || keys['Digit1']),
+        dash: !!(keys['Numpad3'] || keys['Digit3']),
+        special: !!(keys['Numpad4'] || keys['Digit4']),
+        ult: !!(keys['Numpad5'] || keys['Digit5'])
+      };
+    }
+    return computeAIInputs(game.fighters[1], game.fighters[0]);
+  }
+
+  function computeAIInputs(ai, target) {
+    const diff = document.getElementById('aiDifficulty').value;
+    const aggro = diff === 'hard' ? 0.14 : diff === 'normal' ? 0.08 : 0.04;
+    const blockChance = diff === 'hard' ? 0.55 : diff === 'normal' ? 0.3 : 0.12;
+    const dist = target.x - ai.x;
+    const absDist = Math.abs(dist);
+    const out = { left: false, right: false, block: false, jump: false, attack: false, dash: false, special: false, ult: false };
+
+    if (game.bannerTimer > 30 || game.roundOver) return out;
+
+    // Block if player is attacking nearby
+    const targetAttacking = target.state.startsWith('attack') || target.state === 'special' || target.state === 'ult';
+    if (targetAttacking && absDist < 120 && Math.random() < blockChance) {
+      out.block = true;
+      return out;
+    }
+
+    // Use Ultimate when ready and facing target
+    if (ai.ki >= 100 && absDist < 340 && Math.random() < aggro * 0.9) {
+      out.ult = true;
+      return out;
+    }
+
+    // Use Special at mid range
+    if (ai.ki >= 25 && absDist > 120 && absDist < 360 && Math.random() < aggro * 0.65) {
+      out.special = true;
+      return out;
+    }
+
+    // Approach or fight
+    if (absDist > ai.arch.reach + 30) {
+      if (dist < 0) out.left = true;
+      else out.right = true;
+      if (absDist > 240 && Math.random() < aggro * 0.25) out.dash = true;
+    } else {
+      if (Math.random() < aggro) out.attack = true;
+      else if (Math.random() < 0.025) out.jump = true;
+    }
+    return out;
+  }
+
+  function triggerShieldBreak(defender, pushDir = 0) {
+    defender.shieldHp = 0;
+    defender.state = 'stun';
+    defender.stateTimer = 60; // Choáng đúng 1 giây (60 frames)
+    defender.blockHoldFrames = 0;
+    defender.vx = pushDir * 6.5;
+    defender.vy = -3.5;
+    game.hitStop = 8;
+    game.shake = 14;
+    AudioFX.shieldBreak();
+    const sx = defender.x + defender.facing * 22;
+    const sy = defender.y - 56;
+    spawnVFX({ type: 'shockRing', x: sx, y: sy, radius: 16, maxRadius: 96, color: '#ef4444', life: 18 });
+    spawnVFX({ type: 'hitSpark', x: sx, y: sy, color: '#38bdf8', size: 58, life: 15 });
+    spawnParticles(sx, sy, '#38bdf8', 22, 9);
+    spawnParticles(sx, sy, '#ffffff', 12, 7);
+    spawnPopup(defender.x, defender.y - 114, 'VỠ KHIÊN! CHOÁNG 1s!', '#f87171', 16);
+  }
+
+  function applyHit(attacker, defender, dmg, knockX, knockY, isHeavy = false) {
+    if (defender.invuln > 0 || game.roundOver) return;
+
+    const isBlocking = defender.state === 'block' && defender.shieldHp > 0 && ((attacker.x < defender.x && defender.facing === -1) || (attacker.x > defender.x && defender.facing === 1));
+    if (isBlocking) {
+      const isPerfect = defender.blockHoldFrames > 0 && defender.blockHoldFrames <= 11;
+      const shieldX = defender.x + defender.facing * 26;
+      const shieldY = defender.y - 56;
+      if (isPerfect) {
+        defender.ki = Math.min(defender.maxKi, defender.ki + 18);
+        attacker.vx = -Math.sign(defender.x - attacker.x || attacker.facing) * 7.5;
+        game.hitStop = 6;
+        game.shake = 6;
+        AudioFX.parry();
+        spawnVFX({ type: 'shockRing', x: shieldX, y: shieldY, radius: 14, maxRadius: 72, color: '#67e8f9', life: 16 });
+        spawnVFX({ type: 'hitSpark', x: shieldX, y: shieldY, color: '#e0f2fe', size: 42, life: 12 });
+        spawnParticles(shieldX, shieldY, '#67e8f9', 16, 7);
+        spawnPopup(defender.x, defender.y - 106, 'ĐỠ HOÀN HẢO!', '#67e8f9', 15);
+      } else {
+        const shieldDmg = Math.max(12, Math.round(dmg * 1.45));
+        defender.shieldHp = Math.max(0, defender.shieldHp - shieldDmg);
+        const pushDir = Math.sign(defender.x - attacker.x || attacker.facing);
+        if (defender.shieldHp <= 0) {
+          triggerShieldBreak(defender, pushDir);
+          return;
+        }
+        const chip = Math.max(1, Math.round(dmg * 0.15));
+        defender.hp = Math.max(1, defender.hp - chip);
+        defender.vx = pushDir * knockX * 0.4;
+        defender.ki = Math.min(defender.maxKi, defender.ki + 7);
+        AudioFX.block();
+        spawnVFX({ type: 'shockRing', x: shieldX, y: shieldY, radius: 10, maxRadius: 46, color: '#38bdf8', life: 12 });
+        spawnParticles(shieldX, shieldY, '#38bdf8', 10, 5);
+        spawnPopup(defender.x, defender.y - 95, `ĐỠ -${chip}`, '#38bdf8', 13);
+      }
+      return;
+    }
+
+    defender.hp = Math.max(0, defender.hp - dmg);
+    defender.state = 'hit';
+    defender.stateTimer = isHeavy ? 22 : 14;
+    defender.vx = Math.sign(defender.x - attacker.x || attacker.facing) * knockX;
+    defender.vy = knockY;
+    defender.ki = Math.min(defender.maxKi, defender.ki + 8 + (defender.arch.kiBonus || 0));
+    attacker.ki = Math.min(attacker.maxKi, attacker.ki + (isHeavy ? 14 : 10) + (attacker.arch.kiBonus || 0));
+
+    attacker.comboHits += 1;
+    attacker.comboDisplayTimer = 90;
+
+    game.hitStop = isHeavy ? 7 : 3;
+    game.shake = isHeavy ? 12 : 5;
+    if (isHeavy) AudioFX.heavyHit();
+    else AudioFX.punch();
+
+    const hitPosX = defender.x - Math.sign(defender.x - attacker.x || attacker.facing) * 12;
+    const hitPosY = defender.y - 56;
+    spawnVFX({ type: 'hitSpark', x: hitPosX, y: hitPosY, color: attacker.def.aura, size: isHeavy ? 52 : 30, life: isHeavy ? 14 : 9 });
+    if (isHeavy) {
+      spawnVFX({ type: 'shockRing', x: hitPosX, y: hitPosY, radius: 12, maxRadius: 76, color: attacker.def.aura, life: 16 });
+      spawnVFX({ type: 'groundCrack', x: defender.x, y: GROUND_Y + 4, color: attacker.def.aura, life: 36 });
+    }
+    spawnParticles(hitPosX, hitPosY, attacker.def.aura, isHeavy ? 24 : 12, isHeavy ? 8.5 : 5);
+    spawnPopup(defender.x, defender.y - 95, `-${dmg}`, isHeavy ? '#fb7185' : '#fde047', isHeavy ? 20 : 15);
+  }
+
+  function updateFighter(f, opp) {
+    const inp = getPlayerInputs(f.slot);
+    const justPressed = (k) => inp[k] && !f.prevInputs[k];
+
+    if (f.invuln > 0) f.invuln--;
+    if (f.dashCd > 0) f.dashCd--;
+    if (f.comboWindow > 0) f.comboWindow--;
+    else f.comboStep = 0;
+
+    if (f.comboDisplayTimer > 0) {
+      f.comboDisplayTimer--;
+      if (f.comboDisplayTimer === 0) f.comboHits = 0;
+    }
+
+    // Passive Ki regen (scales with Thể lực / stamina upgrade)
+    if (!game.roundOver && game.tick % (f.arch.kiRegenInterval || 12) === 0) {
+      f.ki = Math.min(f.maxKi, f.ki + 1);
+    }
+
+    const canAct = (f.state === 'idle' || f.state === 'run' || f.state === 'jump' || f.state === 'block') && !game.roundOver && game.bannerTimer <= 30;
+
+    if (f.stateTimer > 0) {
+      f.stateTimer--;
+      if (f.stateTimer === 0) {
+        if (f.state === 'stun') {
+          f.shieldHp = Math.round(f.maxShieldHp * 0.55);
+        }
+        f.state = f.y < GROUND_Y ? 'jump' : 'idle';
+      }
+    }
+
+    // Shield passive regeneration when not blocking and not stunned
+    if (!game.roundOver && f.state !== 'block' && f.state !== 'stun' && f.shieldHp < f.maxShieldHp) {
+      f.shieldHp = Math.min(f.maxShieldHp, f.shieldHp + 0.35);
+    }
+
+    // Burn DOT tick (from Jack - J97 Đom Đóm Thiêu Đốt)
+    if (!game.roundOver && f.burnTimer > 0) {
+      f.burnTimer--;
+      if (f.burnTimer % 8 === 0) {
+        spawnParticles(f.x + (Math.random() - 0.5) * 26, f.y - 40 - Math.random() * 40, '#f97316', 2, 2.5);
+      }
+      if (f.burnTimer % 28 === 0 && f.hp > 1) {
+        f.hp = Math.max(1, f.hp - 3);
+        spawnPopup(f.x, f.y - 102, '🔥 -3', '#fb923c', 12);
+      }
+    }
+
+    // Jack - J97 Form 2 Ultimate: Sky-Dive Meteor Slam -> Earthquake + Exploding Rocks + Twin Tsunamis!
+    if (f.slamPhase === 1) {
+      f.vy += 0.45;
+      f.x += (opp.x - f.x) * 0.08;
+      if (f.y < 65 || f.vy >= -2) {
+        f.slamPhase = 2;
+        f.vy = 28;
+        f.vx = 0;
+        AudioFX.roar();
+      }
+    } else if (f.slamPhase === 2) {
+      spawnParticles(f.x, f.y - 40, '#ef4444', 3, 4);
+      if (f.y + f.vy >= GROUND_Y) {
+        f.y = GROUND_Y;
+        f.vy = 0;
+        f.slamPhase = 0;
+        game.shake = 28;
+        game.hitStop = 8;
+        AudioFX.quake();
+        spawnPopup(f.x, f.y - 135, 'ĐẠI ĐỊA CHẤN & SÓNG THẦN!', '#38bdf8', 18);
+        [-180, 0, 180].forEach(off => {
+          spawnVFX({ type: 'groundCrack', x: Math.max(60, Math.min(W - 60, f.x + off)), y: GROUND_Y + 4, color: '#38bdf8', life: 55 });
+        });
+        spawnVFX({ type: 'shockRing', x: f.x, y: GROUND_Y - 10, radius: 24, maxRadius: 210, color: '#38bdf8', life: 24 });
+        for (let r = 0; r < 26; r++) {
+          game.particles.push({
+            x: f.x + (Math.random() - 0.5) * 320,
+            y: GROUND_Y - 6,
+            vx: (Math.random() - 0.5) * 11,
+            vy: -7 - Math.random() * 12,
+            size: 6 + Math.floor(Math.random() * 8),
+            color: r % 3 === 0 ? '#94a3b8' : r % 3 === 1 ? '#475569' : '#78350f',
+            life: 44 + Math.floor(Math.random() * 20),
+            maxLife: 64
+          });
+        }
+        if (opp.y >= GROUND_Y - 90) {
+          applyHit(f, opp, Math.round(f.arch.power * 2.0), 12, -11, true);
+        }
+        [-1, 1].forEach(dir => {
+          game.projectiles.push({
+            owner: f.slot,
+            kind: 'tsunami',
+            x: f.x + dir * 48,
+            y: GROUND_Y - 68,
+            vx: dir * 11.5,
+            vy: 0,
+            w: 110,
+            h: 144,
+            dmg: Math.round(f.arch.power * 2.1),
+            knockX: 16,
+            knockY: -10.5,
+            color: '#0284c7',
+            life: 85,
+            isUlt: true,
+            hitOnce: false
+          });
+        });
+      }
+    }
+
+    if (canAct) {
+      // Auto-face opponent when idle/blocking
+      if (!inp.left && !inp.right) {
+        f.facing = opp.x >= f.x ? 1 : -1;
+      }
+
+      // Track block hold frames for Perfect Guard (Parry)
+      if (!inp.block) f.blockHoldFrames = 0;
+
+      // Immediate Block / Defense (drains shield slightly while held; breaks if empty)
+      if (inp.block && f.y >= GROUND_Y && f.shieldHp > 0) {
+        f.state = 'block';
+        f.blockHoldFrames++;
+        f.vx *= 0.55;
+        f.shieldHp = Math.max(0, f.shieldHp - 0.12);
+        if (f.shieldHp <= 0) {
+          triggerShieldBreak(f, -f.facing);
+        }
+      }
+      // Ultimate (100 Ki)
+      else if (justPressed('ult') && f.ki >= 100) {
+        f.ki -= 100;
+        f.facing = opp.x >= f.x ? 1 : -1;
+        f.state = 'ult';
+        f.stateTimer = 38;
+        f.invuln = 30;
+        f.vx = 0;
+        game.ultFlash = 28;
+        game.ultCutIn = { def: f.def, title: f.arch.ultName + '!', facing: f.facing, life: 30, maxLife: 30 };
+        game.shake = 15;
+        AudioFX.ult();
+        spawnPopup(f.x, f.y - 124, f.arch.ultName + '!', f.def.aura, 18);
+        spawnVFX({ type: 'shockRing', x: f.x, y: f.y - 54, radius: 18, maxRadius: 110, color: f.def.aura, life: 22 });
+        spawnParticles(f.x, f.y - 54, f.def.aura, 30, 9.5);
+
+        if (f.def.archetype === 'jack97') {
+          if (f.form === 1) {
+            f.form = 2;
+            f.hp = Math.min(f.maxHp, f.hp + 35);
+            f.arch = { ...f.arch, power: +(f.arch.power * 1.25).toFixed(2), reach: 78, ultName: 'ĐẠI ĐỊA CHẤN & SÓNG THẦN', specialName: 'THIÊN LÝ ƠI!' };
+            game.ultCutIn = { def: f.def, title: 'THỨC TỈNH DẠNG 2!', facing: f.facing, life: 34, maxLife: 34, form: 2 };
+            AudioFX.roar();
+            spawnVFX({ type: 'shockRing', x: f.x, y: f.y - 60, radius: 22, maxRadius: 160, color: '#ef4444', life: 24 });
+            spawnParticles(f.x, f.y - 60, '#ef4444', 32, 10);
+            if (Math.abs(opp.x - f.x) < 160) {
+              applyHit(f, opp, 12, 14, -7, true);
+            }
+          } else {
+            f.slamPhase = 1;
+            f.vy = -22;
+            f.state = 'ult';
+            f.stateTimer = 75;
+            f.invuln = 75;
+            game.ultCutIn = { def: f.def, title: 'ĐẠI ĐỊA CHẤN • SÓNG THẦN!', facing: f.facing, life: 34, maxLife: 34, form: 2 };
+            AudioFX.roar();
+            spawnVFX({ type: 'shockRing', x: f.x, y: GROUND_Y - 10, radius: 14, maxRadius: 90, color: '#ef4444', life: 16 });
+          }
+        } else if (f.def.archetype === 'ngocson') {
+          if (f.form === 1) {
+            // Thức tỉnh Dạng 2: Michael Ngọc Sơn (Vest trắng & Nón Fedora)!
+            f.form = 2;
+            f.hp = Math.min(f.maxHp, f.hp + 35);
+            f.arch = { ...f.arch, power: +(f.arch.power * 1.25).toFixed(2), reach: 66, specialName: 'MOONWALK ĐƯỜNG MẶT TRĂNG', ultName: 'LÃNH ĐỊA VŨ TRƯỜNG DISCO' };
+            game.ultCutIn = { def: f.def, title: 'THỨC TỈNH: MICHAEL NGỌC SƠN!', facing: f.facing, life: 36, maxLife: 36, form: 2 };
+            game.shake = 18;
+            AudioFX.heehee();
+            spawnPopup(f.x, f.y - 134, 'HEE-HEE! BIẾN HÌNH MICHAEL!', '#f8fafc', 16);
+            spawnVFX({ type: 'shockRing', x: f.x, y: f.y - 56, radius: 20, maxRadius: 155, color: '#ffffff', life: 24 });
+            spawnParticles(f.x, f.y - 56, '#38bdf8', 28, 9);
+            spawnParticles(f.x, f.y - 56, '#fde047', 22, 8);
+            if (Math.abs(opp.x - f.x) < 155) {
+              applyHit(f, opp, 12, 12, -6, true);
+            }
+          } else {
+            // Dạng 2 Tuyệt Kỹ: KHAI TRIỂN LÃNH ĐỊA VŨ TRƯỜNG DISCO!
+            game.discoDomain = { owner: f.slot, timer: 480, maxTimer: 480 };
+            game.ultCutIn = { def: f.def, title: 'LÃNH ĐỊA: VŨ TRƯỜNG DISCO!', facing: f.facing, life: 38, maxLife: 38, form: 2 };
+            game.shake = 20;
+            AudioFX.discoDomain();
+            setTimeout(() => AudioFX.heehee(), 220);
+            spawnPopup(W / 2, 150, '🪩 KHAI TRIỂN LÃNH ĐỊA: VŨ TRƯỜNG DISCO! 🪩', '#f472b6', 18);
+            spawnVFX({ type: 'shockRing', x: W / 2, y: 120, radius: 24, maxRadius: 340, color: '#f472b6', life: 30 });
+            spawnVFX({ type: 'shockRing', x: W / 2, y: 120, radius: 14, maxRadius: 280, color: '#38bdf8', life: 26 });
+            spawnParticles(W / 2, 130, '#fde047', 35, 11);
+            spawnParticles(opp.x, opp.y - 60, '#f472b6', 24, 8);
+            spawnPopup(opp.x, opp.y - 128, '♪ BUỘC PHẢI NHÚN NHẢY! ♪', '#fde047', 14);
+          }
+        } else if (f.def.archetype === 'lamvlog') {
+          // Tuyệt kỹ 10 SAO: bắn liên hoàn 10 ngôi sao vàng siêu cấp!
+          for (let s = 0; s < 10; s++) {
+            const delayX = -s * 34;
+            const spreadY = ((s % 5) - 2) * 26;
+            game.projectiles.push({
+              owner: f.slot,
+              kind: 'star',
+              x: f.x + f.facing * (40 + delayX),
+              y: Math.max(120, Math.min(GROUND_Y - 26, f.y - 68 + spreadY)),
+              vx: f.facing * (10.5 + (s % 3) * 1.2),
+              vy: ((s % 3) - 1) * 0.4,
+              w: 36,
+              h: 36,
+              dmg: 7,
+              knockX: s === 9 ? 14 : 3.2,
+              knockY: s === 9 ? -8.5 : -2.2,
+              color: '#facc15',
+              life: 75 + s * 3,
+              isUlt: true,
+              hitOnce: false
+            });
+          }
+        } else if (f.def.archetype === 'sword') {
+          // Thiên Địa Nhất Kiếm: Đại Kiếm Khí trăng khuyết khổng lồ xé gió!
+          AudioFX.slash();
+          spawnVFX({ type: 'slashArc', x: f.x + f.facing * 24, y: f.y - 56, facing: f.facing, radius: 95, startA: -1.6, endA: 1.4, color: f.def.aura, life: 18 });
+          game.projectiles.push({
+            owner: f.slot,
+            kind: 'crescent',
+            x: f.x + f.facing * 52,
+            y: f.y - 64,
+            vx: f.facing * 15,
+            vy: 0,
+            w: 84,
+            h: 136,
+            dmg: Math.round(f.arch.power * 2.9),
+            knockX: 15,
+            knockY: -8.5,
+            color: f.def.aura,
+            life: 52,
+            isUlt: true,
+            hitOnce: false
+          });
+        } else if (f.def.archetype === 'fire') {
+          // Đại Hỏa Long: Rồng Lửa rực cháy lao tới
+          game.projectiles.push({
+            owner: f.slot,
+            kind: 'fireDragon',
+            x: f.x + f.facing * 50,
+            y: f.y - 62,
+            vx: f.facing * 13.5,
+            vy: 0,
+            w: 112,
+            h: 74,
+            dmg: Math.round(f.arch.power * 2.85),
+            knockX: 15,
+            knockY: -8.5,
+            color: f.def.aura,
+            life: 54,
+            isUlt: true,
+            hitOnce: false
+          });
+        } else if (f.def.archetype === 'lightning') {
+          // Lôi Thần Giáng Thế: 3 cột sét khổng lồ giáng từ trời xuống!
+          const baseTx = opp.x;
+          [-55, 0, 55].forEach((off, idx) => {
+            const tx = Math.max(60, Math.min(W - 60, baseTx + off));
+            spawnVFX({ type: 'lightningPillar', x: tx, y: GROUND_Y, color: f.def.aura, life: 28 + idx * 4 });
+            spawnVFX({ type: 'shockRing', x: tx, y: GROUND_Y - 12, radius: 14, maxRadius: 85, color: f.def.aura, life: 20 });
+          });
+          if (Math.abs(opp.x - baseTx) < 120) {
+            applyHit(f, opp, Math.round(f.arch.power * 2.8), 12, -9.5, true);
+          }
+        } else {
+          // Hệ Khí Công: Siêu Chưởng Hủy Diệt (Kamehameha beam xuyên màn hình!)
+          spawnVFX({ type: 'kameBeam', x: f.x + f.facing * 36, y: f.y - 58, facing: f.facing, color: f.def.aura, life: 32 });
+          game.projectiles.push({
+            owner: f.slot,
+            kind: 'kiOrb',
+            x: f.x + f.facing * 45,
+            y: f.y - 58,
+            vx: f.facing * 18,
+            vy: 0,
+            w: 100,
+            h: 72,
+            dmg: Math.round(f.arch.power * 2.9),
+            knockX: 15,
+            knockY: -8,
+            color: f.def.aura,
+            life: 36,
+            isUlt: true,
+            hitOnce: false
+          });
+        }
+      }
+      // Special (25 Ki)
+      else if (justPressed('special') && f.ki >= 25) {
+        f.ki -= 25;
+        f.facing = opp.x >= f.x ? 1 : -1;
+        f.state = 'special';
+        f.stateTimer = 22;
+        f.vx = 0;
+        AudioFX.special();
+        spawnPopup(f.x, f.y - 110, f.arch.specialName, f.def.aura, 13);
+        if (f.def.archetype === 'jack97') {
+          if (f.form === 1) {
+            for (let df = 0; df < 4; df++) {
+              game.projectiles.push({
+                owner: f.slot,
+                kind: 'firefly',
+                x: f.x + f.facing * (34 + df * 16),
+                y: f.y - 44 - df * 14,
+                vx: f.facing * (8.5 + df * 0.6),
+                vy: 0,
+                wavePhase: df * 1.4,
+                w: 24,
+                h: 24,
+                dmg: Math.round(f.arch.power * 0.45),
+                knockX: 4,
+                knockY: -2.5,
+                color: '#fde047',
+                life: 72,
+                isUlt: false,
+                hitOnce: false
+              });
+            }
+          } else {
+            AudioFX.roar();
+            game.shake = 14;
+            spawnPopup(f.x, f.y - 148, 'THIÊN LÝ ƠI EM CÓ THỂ Ở LẠI ĐÂY KHÔNG?!', '#e879f9', 14);
+            game.projectiles.push({
+              owner: f.slot,
+              kind: 'sonicWave',
+              x: f.x + f.facing * 56,
+              y: f.y - 72,
+              vx: f.facing * 12.5,
+              vy: 0,
+              w: 88,
+              h: 148,
+              dmg: Math.round(f.arch.power * 1.7),
+              knockX: 14,
+              knockY: -7.5,
+              color: '#c084fc',
+              life: 58,
+              isUlt: true,
+              hitOnce: false
+            });
+          }
+        } else if (f.def.archetype === 'ngocson') {
+          if (f.form === 2) {
+            // Dạng 2 Chiêu đặc biệt: Moonwalk lướt về phía trước tạo Con Đường Mặt Trăng gây dame!
+            AudioFX.heehee();
+            const dashDir = opp.x >= f.x ? 1 : -1;
+            f.moonwalkDir = dashDir;
+            f.moonwalkDashTimer = 24;
+            f.facing = -dashDir; // Quay ngược lướt Moonwalk!
+            f.state = 'run';
+            f.stateTimer = 24;
+            spawnPopup(f.x, f.y - 122, 'MOONWALK • ĐƯỜNG MẶT TRĂNG!', '#38bdf8', 14);
+            spawnParticles(f.x, GROUND_Y - 8, '#ffffff', 16, 6);
+          } else {
+          // Chiêu đặc biệt Dạng 1: Đánh 1 lần ra 5 quả bóng bàn bay loạn xạ rồi quay ngược trở lại!
+          AudioFX.pingpong();
+          const wildSpecs = [
+            { vx: 13.5, vy: -6.2, amp: 3.4, freq: 0.36, out: 24, col: '#ffffff' },
+            { vx: 11.2, vy: 4.8,  amp: 4.2, freq: 0.44, out: 28, col: '#fb923c' },
+            { vx: 15.0, vy: -1.8, amp: 2.8, freq: 0.52, out: 22, col: '#fde047' },
+            { vx: 9.8,  vy: -8.0, amp: 4.6, freq: 0.30, out: 31, col: '#2dd4bf' },
+            { vx: 12.4, vy: 2.6,  amp: 3.8, freq: 0.48, out: 26, col: '#f8fafc' }
+          ];
+          wildSpecs.forEach((sp, idx) => {
+            game.projectiles.push({
+              owner: f.slot,
+              kind: 'pingpong',
+              x: f.x + f.facing * 36,
+              y: f.y - 54 + (idx - 2) * 8,
+              vx: f.facing * sp.vx,
+              vy: sp.vy,
+              outTicks: sp.out,
+              returning: false,
+              chaosAmp: sp.amp,
+              chaosFreq: sp.freq,
+              wavePhase: idx * 1.7,
+              w: 18,
+              h: 18,
+              dmg: Math.round(f.arch.power * 0.58),
+              knockX: 5.5,
+              knockY: -3.2,
+              color: sp.col,
+              life: 110,
+              isUlt: false,
+              hitOnce: false
+            });
+          });
+          }
+        } else if (f.def.archetype === 'lamvlog') {
+          // Chiêu Chọi Sấp Tiền 10 Triệu Đồng
+          game.projectiles.push({
+            owner: f.slot,
+            kind: 'money',
+            x: f.x + f.facing * 38,
+            y: f.y - 56,
+            vx: f.facing * 11,
+            vy: -1.4,
+            gravity: 0.06,
+            w: 44,
+            h: 24,
+            dmg: Math.round(f.arch.power * 1.55),
+            knockX: 9.5,
+            knockY: -6,
+            color: '#22c55e',
+            life: 62,
+            isUlt: false,
+            hitOnce: false
+          });
+        } else if (f.def.archetype === 'sword') {
+          // Trảm Nguyệt: Kiếm khí lưỡi liềm bén ngọt
+          AudioFX.slash();
+          spawnVFX({ type: 'slashArc', x: f.x + f.facing * 22, y: f.y - 54, facing: f.facing, radius: 64, startA: -1.35, endA: 1.25, color: f.def.aura, life: 13 });
+          game.projectiles.push({
+            owner: f.slot,
+            kind: 'crescent',
+            x: f.x + f.facing * 42,
+            y: f.y - 56,
+            vx: f.facing * 13,
+            vy: 0,
+            w: 44,
+            h: 72,
+            dmg: Math.round(f.arch.power * 1.5),
+            knockX: 9,
+            knockY: -5.5,
+            color: f.def.aura,
+            life: 52,
+            isUlt: false,
+            hitOnce: false
+          });
+        } else if (f.def.archetype === 'fire') {
+          // Cầu Lửa rực cháy
+          game.projectiles.push({
+            owner: f.slot,
+            kind: 'fireball',
+            x: f.x + f.facing * 40,
+            y: f.y - 56,
+            vx: f.facing * 11.2,
+            vy: 0,
+            w: 44,
+            h: 34,
+            dmg: Math.round(f.arch.power * 1.5),
+            knockX: 8.5,
+            knockY: -5.5,
+            color: f.def.aura,
+            life: 56,
+            isUlt: false,
+            hitOnce: false
+          });
+        } else if (f.def.archetype === 'lightning') {
+          // Phi Tiêu Lôi xoay tốc độ cao
+          game.projectiles.push({
+            owner: f.slot,
+            kind: 'kunai',
+            x: f.x + f.facing * 40,
+            y: f.y - 56,
+            vx: f.facing * 14.5,
+            vy: 0,
+            w: 42,
+            h: 26,
+            dmg: Math.round(f.arch.power * 1.45),
+            knockX: 7.5,
+            knockY: -4.5,
+            color: f.def.aura,
+            life: 50,
+            isUlt: false,
+            hitOnce: false
+          });
+        } else {
+          // Sóng Xung Kích
+          game.projectiles.push({
+            owner: f.slot,
+            kind: 'kiOrb',
+            x: f.x + f.facing * 38,
+            y: f.y - 56,
+            vx: f.facing * 11,
+            vy: 0,
+            w: 44,
+            h: 44,
+            dmg: Math.round(f.arch.power * 1.5),
+            knockX: 9,
+            knockY: -5,
+            color: f.def.aura,
+            life: 56,
+            isUlt: false,
+            hitOnce: false
+          });
+        }
+      }
+      // Dash / Teleport Blink (cooldown scales with Thể lực / stamina upgrade)
+      else if (justPressed('dash') && f.dashCd === 0) {
+        f.dashCd = f.arch.dashCdMax || 34;
+        f.invuln = 11;
+        f.state = 'dash';
+        f.stateTimer = 10;
+        const dir = inp.left ? -1 : inp.right ? 1 : f.facing;
+        f.facing = dir;
+        for (let i = 0; i < 3; i++) {
+          game.afterimages.push({ def: f.def, x: f.x + dir * i * 26, y: f.y, facing: f.facing, life: 12 - i * 2 });
+        }
+        spawnVFX({ type: 'shockRing', x: f.x, y: f.y - 44, radius: 8, maxRadius: 42, color: f.def.aura, life: 10 });
+        f.vx = dir * 13.5;
+        AudioFX.dash();
+      }
+      // 3-Hit Melee Combo with Rich Archetype VFX!
+      else if (justPressed('attack')) {
+        f.facing = opp.x >= f.x ? 1 : -1;
+        f.comboStep = (f.comboStep % 3) + 1;
+        f.comboWindow = 32;
+        f.state = `attack${f.comboStep}`;
+        f.stateTimer = f.comboStep === 3 ? 20 : 13;
+        f.hasHitThisSwing = false;
+        f.vx = f.facing * (f.comboStep === 3 ? 5.5 : 2.5);
+
+        const fxX = f.x + f.facing * 26;
+        const fxY = f.y - 54;
+        if (f.def.archetype === 'sword') {
+          // Kiếm khí tỏa ra mỗi nhát chém!
+          AudioFX.slash();
+          if (f.comboStep === 1) {
+            spawnVFX({ type: 'slashArc', x: fxX, y: fxY, facing: f.facing, radius: 58, startA: -1.25, endA: 1.05, color: f.def.aura, life: 12 });
+          } else if (f.comboStep === 2) {
+            spawnVFX({ type: 'slashArc', x: fxX, y: fxY, facing: f.facing, radius: 64, startA: 1.25, endA: -1.15, color: '#7dd3fc', life: 13 });
+          } else {
+            spawnVFX({ type: 'slashArc', x: fxX + f.facing * 8, y: fxY, facing: f.facing, radius: 78, startA: -1.45, endA: 1.35, color: f.def.aura, life: 16 });
+            spawnVFX({ type: 'slashArc', x: fxX + f.facing * 8, y: fxY, facing: f.facing, radius: 68, startA: 1.25, endA: -1.25, color: '#ffffff', life: 14 });
+            // Nhát thứ 3 phóng ra một làn kiếm khí mini bay tầm ngắn
+            game.projectiles.push({
+              owner: f.slot, kind: 'crescent', x: f.x + f.facing * 44, y: fxY,
+              vx: f.facing * 12, vy: 0, w: 32, h: 52, dmg: Math.round(f.arch.power * 0.75),
+              knockX: 7, knockY: -4, color: f.def.aura, life: 16, isUlt: false, hitOnce: false
+            });
+          }
+          spawnParticles(fxX + f.facing * 24, fxY, f.def.aura, 8, 5);
+        } else if (f.def.archetype === 'fire') {
+          spawnVFX({ type: 'fireArc', x: fxX, y: fxY, facing: f.facing, radius: f.comboStep === 3 ? 64 : 46, color: f.def.aura, life: 12 });
+          spawnParticles(fxX + f.facing * 20, fxY, '#fb923c', f.comboStep === 3 ? 14 : 7, 6);
+          AudioFX.punch();
+        } else if (f.def.archetype === 'lightning') {
+          spawnVFX({ type: 'lightningBolt', x1: fxX, y1: fxY, x2: fxX + f.facing * (f.comboStep === 3 ? 85 : 58), y2: fxY + (f.comboStep === 2 ? -14 : 6), color: f.def.aura, life: 10 });
+          spawnParticles(fxX + f.facing * 24, fxY, '#fde047', 8, 6);
+          AudioFX.slash();
+        } else if (f.def.archetype === 'jack97') {
+          if (f.form === 2) {
+            AudioFX.slash();
+            spawnVFX({ type: 'clawSlash', x: fxX + f.facing * 26, y: fxY - 12, facing: f.facing, size: f.comboStep === 3 ? 76 : 54, color: '#ef4444', life: 14 });
+            spawnParticles(fxX + f.facing * 32, fxY - 8, '#ef4444', f.comboStep === 3 ? 16 : 8, 6);
+            if (f.comboStep === 3) {
+              spawnPopup(f.x, f.y - 134, 'MÓNG VUỐT CÀO XÉ!', '#f87171', 13);
+            }
+          } else {
+            spawnVFX({ type: 'palmWave', x: fxX + f.facing * 10, y: fxY, facing: f.facing, radius: f.comboStep === 3 ? 66 : 44, color: '#fde047', life: 14 });
+            spawnParticles(fxX + f.facing * 18, fxY, '#fde047', f.comboStep === 3 ? 14 : 7, 5);
+            if (f.comboStep === 3) {
+              spawnPopup(f.x, f.y - 112, 'J97 THẬP BÁT CHƯỞNG!', '#fde047', 13);
+            }
+            AudioFX.punch();
+          }
+        } else if (f.def.archetype === 'ngocson') {
+          if (f.form === 2) {
+            // Dạng 2 Đánh thường: Đá xoáy Michael Jackson kèm tiếng hú đặc trưng!
+            AudioFX.heehee();
+            spawnVFX({ type: 'slashArc', x: fxX + f.facing * 12, y: fxY - 4, facing: f.facing, radius: f.comboStep === 3 ? 72 : 52, startA: -1.1, endA: 1.1, color: '#ffffff', life: 12 });
+            spawnVFX({ type: 'slashArc', x: fxX + f.facing * 12, y: fxY - 4, facing: f.facing, radius: f.comboStep === 3 ? 62 : 44, startA: -0.9, endA: 0.9, color: '#38bdf8', life: 10 });
+            spawnParticles(fxX + f.facing * 26, fxY - 6, '#fde047', f.comboStep === 3 ? 14 : 7, 6);
+            spawnPopup(f.x, f.y - 118, f.comboStep === 3 ? 'AOOW! HEE-HEE!' : 'HEE-HEE! ♪', '#f8fafc', f.comboStep === 3 ? 14 : 12);
+          } else {
+          // Đánh thường Dạng 1 tầm xa: đánh quả bóng bàn bay đi rồi quay trở lại!
+          AudioFX.pingpong();
+          spawnVFX({ type: 'slashArc', x: fxX + f.facing * 6, y: fxY, facing: f.facing, radius: 44, startA: -1.0, endA: 1.0, color: '#2dd4bf', life: 9 });
+          game.projectiles.push({
+            owner: f.slot,
+            kind: 'pingpong',
+            x: f.x + f.facing * 36,
+            y: fxY - (f.comboStep === 2 ? 10 : 0),
+            vx: f.facing * (f.comboStep === 3 ? 15.2 : 13.2),
+            vy: f.comboStep === 2 ? -1.8 : (f.comboStep === 3 ? 0.8 : 0),
+            outTicks: f.comboStep === 3 ? 25 : 21,
+            returning: false,
+            chaosAmp: f.comboStep === 3 ? 1.8 : 0.6,
+            chaosFreq: 0.34,
+            wavePhase: f.comboStep * 1.2,
+            w: 18,
+            h: 18,
+            dmg: Math.round(f.arch.power * (f.comboStep === 3 ? 1.05 : 0.72)),
+            knockX: f.comboStep === 3 ? 8 : 4.2,
+            knockY: f.comboStep === 3 ? -5 : -2,
+            color: f.comboStep === 3 ? '#fb923c' : '#ffffff',
+            life: 95,
+            isUlt: false,
+            hitOnce: false
+          });
+          }
+        } else if (f.def.archetype === 'lamvlog') {
+          // Dán Lâm Thập Bát Chưởng: sóng chưởng vàng rực!
+          spawnVFX({ type: 'palmWave', x: fxX + f.facing * 10, y: fxY, facing: f.facing, radius: f.comboStep === 3 ? 68 : 44, color: '#facc15', life: 14 });
+          spawnParticles(fxX + f.facing * 18, fxY, '#facc15', f.comboStep === 3 ? 16 : 8, 6);
+          if (f.comboStep === 3) {
+            spawnVFX({ type: 'shockRing', x: fxX + f.facing * 20, y: fxY, radius: 12, maxRadius: 72, color: '#fde047', life: 15 });
+            spawnPopup(f.x, f.y - 112, 'DÁN LÂM THẬP BÁT CHƯỞNG!', '#fde047', 13);
+          }
+          AudioFX.punch();
+        } else {
+          spawnVFX({ type: 'shockRing', x: fxX + f.facing * 14, y: fxY, radius: 8, maxRadius: f.comboStep === 3 ? 62 : 40, color: f.def.aura, life: 12 });
+          spawnParticles(fxX + f.facing * 18, fxY, f.def.aura, 8, 5);
+          AudioFX.punch();
+        }
+      }
+      // Movement & Jump
+      else {
+        const isDiscoTrapped = !!(game.discoDomain && game.discoDomain.owner !== f.slot);
+        const effSpeed = isDiscoTrapped ? f.arch.speed * 0.45 : f.arch.speed;
+        const isMJMoonwalk = f.def.archetype === 'ngocson' && f.form === 2;
+        if (inp.left) {
+          f.vx = -effSpeed;
+          // Dạng 2 Anh Ba di chuyển bằng cách đi lùi Moonwalk!
+          f.facing = isMJMoonwalk ? 1 : -1;
+          if (f.y >= GROUND_Y) f.state = 'run';
+          if (isMJMoonwalk && game.tick % 4 === 0) spawnParticles(f.x, GROUND_Y - 2, '#e0f2fe', 2, 2.2);
+        } else if (inp.right) {
+          f.vx = effSpeed;
+          f.facing = isMJMoonwalk ? -1 : 1;
+          if (f.y >= GROUND_Y) f.state = 'run';
+          if (isMJMoonwalk && game.tick % 4 === 0) spawnParticles(f.x, GROUND_Y - 2, '#e0f2fe', 2, 2.2);
+        } else {
+          f.vx *= 0.72;
+          if (f.y >= GROUND_Y) f.state = 'idle';
+        }
+
+        if (justPressed('jump') && f.y >= GROUND_Y) {
+          f.vy = -14.2;
+          f.state = 'jump';
+          AudioFX.jump();
+          spawnParticles(f.x, GROUND_Y, '#cbd5e1', 5, 3);
+        }
+      }
+    } else {
+      f.vx *= 0.86;
+    }
+
+    // Melee Hitbox Check
+    if ((f.state === 'attack1' || f.state === 'attack2' || f.state === 'attack3') && !f.hasHitThisSwing && f.stateTimer <= 10) {
+      const hitX = f.x + f.facing * (f.arch.reach * 0.75);
+      const dx = Math.abs(hitX - opp.x);
+      const dy = Math.abs((f.y - 50) - (opp.y - 50));
+      if (dx < f.arch.reach + 20 && dy < 72) {
+        f.hasHitThisSwing = true;
+        const isFinisher = f.state === 'attack3';
+        const dmg = Math.round(f.arch.power * (isFinisher ? 1.35 : 0.85));
+        applyHit(f, opp, dmg, isFinisher ? 10 : 4.5, isFinisher ? -7.5 : -2.5, isFinisher);
+      }
+    }
+
+    // Moonwalk Special Glide -> Spawns Damaging Moonlight Path tiles!
+    if (f.moonwalkDashTimer > 0) {
+      f.moonwalkDashTimer--;
+      f.vx = f.moonwalkDir * 10.2;
+      f.facing = -f.moonwalkDir;
+      f.state = 'run';
+      if (f.moonwalkDashTimer % 3 === 0) {
+        game.afterimages.push({ def: f.def, x: f.x, y: f.y, facing: f.facing, form: f.form, life: 12 });
+      }
+      if (f.moonwalkDashTimer % 4 === 0) {
+        game.projectiles.push({
+          owner: f.slot,
+          kind: 'moonPath',
+          x: f.x,
+          y: GROUND_Y - 10,
+          vx: 0,
+          vy: 0,
+          w: 58,
+          h: 34,
+          dmg: Math.round(f.arch.power * 0.42),
+          knockX: 3.5,
+          knockY: -4.2,
+          color: '#38bdf8',
+          life: 145,
+          tickCd: 0,
+          isUlt: true,
+          hitOnce: false
+        });
+        spawnParticles(f.x, GROUND_Y - 4, '#ffffff', 5, 3.5);
+      }
+    }
+
+    // Disco Domain Opponent Forced-Dance Debuff!
+    if (game.discoDomain && game.discoDomain.owner !== f.slot) {
+      if (game.tick % 16 === 0) {
+        spawnParticles(f.x + (Math.random() - 0.5) * 34, f.y - 72, Math.random() > 0.5 ? '#f472b6' : '#fde047', 2, 2.5);
+      }
+      if (f.danceStumbleCd > 0) {
+        f.danceStumbleCd--;
+      } else if (f.state !== 'hit' && f.state !== 'stun' && f.y >= GROUND_Y) {
+        f.danceStumbleCd = 95;
+        spawnPopup(f.x, f.y - 118, '♪ NHÚN NHẢY! ♫', '#f472b6', 12);
+      }
+    }
+
+    // Physics Integration
+    f.x += f.vx;
+    f.y += f.vy;
+    if (f.y < GROUND_Y) {
+      f.vy += GRAVITY;
+    } else {
+      f.y = GROUND_Y;
+      f.vy = 0;
+      if (f.state === 'jump') f.state = 'idle';
+    }
+
+    // Arena walls
+    f.x = Math.max(46, Math.min(W - 46, f.x));
+    f.prevInputs = inp;
+  }
+
+  function updateProjectiles() {
+    for (let i = game.projectiles.length - 1; i >= 0; i--) {
+      const p = game.projectiles[i];
+      const target = game.fighters[p.owner === 1 ? 1 : 0];
+      const owner = game.fighters[p.owner === 1 ? 0 : 1];
+
+      if (p.kind === 'moonPath') {
+        if (p.tickCd > 0) p.tickCd--;
+        if (p.tickCd <= 0 && Math.abs(p.x - target.x) < p.w * 0.65 + 18 && Math.abs(target.y - GROUND_Y) < 44) {
+          p.tickCd = 18;
+          applyHit(owner, target, p.dmg, p.knockX, p.knockY, false);
+          spawnParticles(target.x, GROUND_Y - 14, '#e0f2fe', 10, 5);
+          spawnPopup(target.x, target.y - 114, 'ÁNH TRĂNG!', '#38bdf8', 12);
+        }
+        p.life--;
+        if (game.tick % 6 === 0) spawnParticles(p.x + (Math.random() - 0.5) * 36, GROUND_Y - 4, '#bae6fd', 1, 2);
+        if (p.life <= 0) game.projectiles.splice(i, 1);
+        continue;
+      } else if (p.kind === 'pingpong') {
+        if (!p.returning) {
+          p.outTicks--;
+          p.x += p.vx;
+          p.y += (p.vy || 0) + Math.sin(game.tick * (p.chaosFreq || 0.32) + (p.wavePhase || 0)) * (p.chaosAmp || 0);
+          // Bounce wildly off floor/ceiling for chaotic trajectories
+          if (p.y > GROUND_Y - 12) { p.y = GROUND_Y - 12; p.vy = -Math.abs(p.vy || 3.5) * 0.85; }
+          if (p.y < 64) { p.y = 64; p.vy = Math.abs(p.vy || 3.5) * 0.85; }
+          if (p.outTicks <= 0 || p.x < 28 || p.x > W - 28) {
+            p.returning = true;
+            p.hitOnce = false; // Có thể trúng thêm lần nữa khi bay quay ngược trở lại!
+            spawnParticles(p.x, p.y, '#2dd4bf', 5, 3);
+          }
+        } else {
+          const tx = owner.x;
+          const ty = owner.y - 54;
+          const dxR = tx - p.x;
+          const dyR = ty - p.y;
+          const distR = Math.hypot(dxR, dyR) || 1;
+          const spd = 14.5;
+          p.vx = (dxR / distR) * spd;
+          p.vy = (dyR / distR) * spd;
+          p.x += p.vx;
+          p.y += p.vy + Math.sin(game.tick * (p.chaosFreq || 0.35) + (p.wavePhase || 0)) * ((p.chaosAmp || 0) * 0.55);
+          if (distR < 26) {
+            spawnParticles(owner.x, owner.y - 54, '#2dd4bf', 4, 2.5);
+            game.projectiles.splice(i, 1);
+            continue;
+          }
+        }
+      } else {
+        p.x += p.vx;
+        if (p.kind === 'firefly') {
+          p.y += Math.sin(game.tick * 0.25 + (p.wavePhase || 0)) * 2.4;
+        } else {
+          if (p.vy) p.y += p.vy;
+          if (p.gravity) p.vy += p.gravity;
+        }
+      }
+      p.life--;
+      if (game.tick % 2 === 0) {
+        spawnParticles(p.x, p.y, p.kind === 'money' ? '#4ade80' : p.color, p.kind === 'pingpong' ? 1 : 2, 2);
+      }
+      if (!p.hitOnce && Math.abs(p.x - target.x) < p.w * 0.65 + 22 && Math.abs(p.y - (target.y - 50)) < p.h * 0.65 + 38) {
+        p.hitOnce = true;
+        applyHit(owner, target, p.dmg, p.knockX, p.knockY, p.kind !== 'star' || p.knockX > 10);
+        if (p.kind === 'money') {
+          spawnParticles(p.x, p.y, '#22c55e', 18, 7);
+          spawnPopup(target.x, target.y - 122, '10 TRIỆU!', '#4ade80', 14);
+        } else if (p.kind === 'star') {
+          spawnParticles(p.x, p.y, '#fde047', 12, 6);
+        } else if (p.kind === 'firefly') {
+          target.burnTimer = 150;
+          spawnParticles(p.x, p.y, '#f97316', 12, 6);
+          spawnPopup(target.x, target.y - 118, 'THIÊU ĐỐT!', '#fb923c', 13);
+        } else if (p.kind === 'tsunami') {
+          spawnParticles(p.x, p.y, '#38bdf8', 22, 9);
+        }
+        if (p.kind === 'pingpong') {
+          AudioFX.pingpong();
+          spawnParticles(p.x, p.y, p.color, 8, 5);
+          // Bóng bàn vẫn tiếp tục bay và quay ngược trở lại!
+        } else if (!p.isUlt || p.kind === 'star') {
+          game.projectiles.splice(i, 1);
+          continue;
+        }
+      }
+
+      if (p.life <= 0 || p.x < -120 || p.x > W + 120) {
+        game.projectiles.splice(i, 1);
+      }
+    }
+  }
+
+  function checkRoundEnd() {
+    if (game.roundOver) return;
+    const [p1, p2] = game.fighters;
+    if (p1.hp <= 0 || p2.hp <= 0 || game.timer <= 0) {
+      game.roundOver = true;
+      AudioFX.ko();
+      game.shake = 16;
+
+      let winnerSlot = 0;
+      if (p1.hp > p2.hp) winnerSlot = 1;
+      else if (p2.hp > p1.hp) winnerSlot = 2;
+
+      if (winnerSlot === 1) {
+        game.p1Wins++;
+        game.bannerText = `${p1.def.name.toUpperCase()} K.O.!`;
+      } else if (winnerSlot === 2) {
+        game.p2Wins++;
+        game.bannerText = `${p2.def.name.toUpperCase()} K.O.!`;
+      } else {
+        game.bannerText = 'HÒA HIỆP!';
+      }
+      game.bannerTimer = 110;
+
+      setTimeout(() => {
+        if (!game.running) return;
+        if (game.p1Wins >= 2 || game.p2Wins >= 2) {
+          game.matchOver = true;
+          const p1Won = game.p1Wins >= 2;
+          const winnerDef = p1Won ? p1.def : p2.def;
+          const label = p1Won ? '1P CHIẾN THẮNG!' : (uiState.mode === '1p' ? 'AI CHIẾN THẮNG!' : '2P CHIẾN THẮNG!');
+          const awardPoint = p1Won || uiState.mode === '2p';
+          let subText = `${winnerDef.name} thắng ${game.p1Wins} - ${game.p2Wins}`;
+          const btnOverlayUpg = document.getElementById('btnOverlayUpgrade');
+          if (awardPoint) {
+            const u = getCharUpgrade(winnerDef.id);
+            u.points += 1;
+            u.wins += 1;
+            saveUpgrades();
+            currentUpgradeCharId = winnerDef.id;
+            updateHeaderPointsBadge();
+            subText += ` • +1 ĐIỂM NÂNG CẤP! (Đang có: ${u.points} điểm)`;
+            btnOverlayUpg.classList.remove('hidden');
+          } else {
+            btnOverlayUpg.classList.add('hidden');
+          }
+          document.getElementById('overlaySubtitle').textContent = subText;
+          document.getElementById('overlayTitle').textContent = label;
+          document.getElementById('btnResume').classList.add('hidden');
+          document.getElementById('battleOverlay').classList.remove('hidden');
+        } else {
+          game.round++;
+          startRound(false);
+        }
+      }, 1900);
+    }
+  }
+
+  function stepGame() {
+    if (game.paused) return;
+    game.tick++;
+
+    if (game.ultFlash > 0) game.ultFlash--;
+    if (game.ultCutIn) {
+      game.ultCutIn.life--;
+      if (game.ultCutIn.life <= 0) game.ultCutIn = null;
+    }
+    if (game.discoDomain) {
+      game.discoDomain.timer--;
+      if (game.tick % 16 === 0 && !game.roundOver) {
+        AudioFX.discoBeat(Math.floor(game.tick / 16));
+      }
+      if (game.discoDomain.timer <= 0) game.discoDomain = null;
+    }
+    if (game.shake > 0) game.shake *= 0.84;
+    if (game.shake < 0.5) game.shake = 0;
+    if (game.bannerTimer > 0) game.bannerTimer--;
+
+    if (game.hitStop > 0) {
+      game.hitStop--;
+      return;
+    }
+
+    if (!game.roundOver && game.bannerTimer <= 30) {
+      game.timerAccum++;
+      if (game.timerAccum >= 60) {
+        game.timerAccum = 0;
+        if (game.timer > 0) game.timer--;
+      }
+    }
+
+    updateFighter(game.fighters[0], game.fighters[1]);
+    updateFighter(game.fighters[1], game.fighters[0]);
+    game.fighters.forEach(f => {
+      if (f.displayHp > f.hp) f.displayHp = Math.max(f.hp, f.displayHp - 0.85);
+      else f.displayHp = f.hp;
+    });
+
+    // Soft body push apart so fighters don't fully overlap
+    const [p1, p2] = game.fighters;
+    const overlap = 42 - Math.abs(p1.x - p2.x);
+    if (overlap > 0 && Math.abs(p1.y - p2.y) < 60) {
+      const push = overlap * 0.25;
+      if (p1.x <= p2.x) { p1.x -= push; p2.x += push; }
+      else { p1.x += push; p2.x -= push; }
+    }
+
+    updateProjectiles();
+
+    // Update particles, afterimages, popups
+    for (let i = game.particles.length - 1; i >= 0; i--) {
+      const pt = game.particles[i];
+      pt.x += pt.vx; pt.y += pt.vy; pt.vy += 0.22; pt.life--;
+      if (pt.life <= 0) game.particles.splice(i, 1);
+    }
+    for (let i = game.vfx.length - 1; i >= 0; i--) {
+      const v = game.vfx[i];
+      v.life--;
+      if (v.life <= 0) game.vfx.splice(i, 1);
+    }
+    for (let i = game.afterimages.length - 1; i >= 0; i--) {
+      game.afterimages[i].life--;
+      if (game.afterimages[i].life <= 0) game.afterimages.splice(i, 1);
+    }
+    for (let i = game.popups.length - 1; i >= 0; i--) {
+      const pop = game.popups[i];
+      pop.y += pop.vy; pop.life--;
+      if (pop.life <= 0) game.popups.splice(i, 1);
+    }
+
+    checkRoundEnd();
+  }
+
+  // =========================================================================
+  // 7. PIXEL ARENA & HUD RENDERER
+  // =========================================================================
+  function drawStageBackground(ctx) {
+    if (uiState.stage === 'neon') {
+      const g = ctx.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, '#050514');
+      g.addColorStop(0.55, '#17133e');
+      g.addColorStop(1, '#311b63');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+
+      // Twinkling pixel stars
+      for (let s = 0; s < 36; s++) {
+        const sx = (s * 97) % W;
+        const sy = 24 + ((s * 43) % 160);
+        ctx.fillStyle = (game.tick + s * 7) % 50 < 25 ? '#e0f2fe' : '#6366f1';
+        ctx.fillRect(sx, sy, 3, 3);
+      }
+
+      // Far skyline
+      ctx.fillStyle = '#0f172a';
+      const farBldgs = [[0,240,70],[95,200,85],[210,230,90],[330,175,95],[480,210,80],[610,165,100],[760,215,90],[875,190,85]];
+      farBldgs.forEach(([bx, by, bw]) => ctx.fillRect(bx, by, bw, GROUND_Y - by));
+
+      // Near cyber buildings with glowing windows & neon billboards
+      const bldgs = [[20,210,100,'#38bdf8'],[150,175,115,'#f43f5e'],[300,240,95,'#a855f7'],[425,155,120,'#22d3ee'],[580,205,105,'#facc15'],[715,150,120,'#e879f9'],[855,195,95,'#38bdf8']];
+      bldgs.forEach(([bx, by, bw, neon], idx) => {
+        ctx.fillStyle = '#0b1120';
+        ctx.fillRect(bx, by, bw, GROUND_Y - by);
+        ctx.fillStyle = neon;
+        ctx.fillRect(bx, by, bw, 4);
+        for (let wy = by + 18; wy < GROUND_Y - 26; wy += 20) {
+          for (let wx = bx + 12; wx < bx + bw - 14; wx += 18) {
+            const lit = (wx * 3 + wy + idx * 11) % 37 !== 0;
+            ctx.fillStyle = lit ? neon : '#1e293b';
+            ctx.globalAlpha = lit ? 0.78 : 0.6;
+            ctx.fillRect(wx, wy, 9, 9);
+          }
+        }
+        ctx.globalAlpha = 1;
+      });
+
+      // Neon signs
+      ctx.fillStyle = 'rgba(15,23,42,0.9)';
+      ctx.fillRect(170, 250, 76, 30);
+      ctx.strokeStyle = '#f43f5e';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(170, 250, 76, 30);
+      ctx.fillStyle = '#fda4af';
+      ctx.font = '700 14px "Chakra Petch", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('FIGHT!', 208, 270);
+
+      ctx.fillStyle = 'rgba(15,23,42,0.9)';
+      ctx.fillRect(735, 225, 78, 30);
+      ctx.strokeStyle = '#facc15';
+      ctx.strokeRect(735, 225, 78, 30);
+      ctx.fillStyle = '#fef08a';
+      ctx.fillText('10 SAO', 774, 245);
+
+      // Slanted neon pixel rain
+      ctx.fillStyle = 'rgba(125, 211, 252, 0.25)';
+      for (let r = 0; r < 28; r++) {
+        const rx = ((r * 73 + game.tick * 4) % (W + 40)) - 20;
+        const ry = ((r * 59 + game.tick * 11) % GROUND_Y);
+        ctx.fillRect(rx, ry, 2, 12);
+      }
+
+      // Wet reflective neon floor
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, GROUND_Y, W, H - GROUND_Y);
+      ctx.fillStyle = '#e879f9';
+      ctx.fillRect(0, GROUND_Y, W, 4);
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
+      for (let gx = 0; gx < W; gx += 48) {
+        ctx.fillRect(gx, GROUND_Y + 4, 3, H - GROUND_Y);
+      }
+      ctx.fillRect(0, GROUND_Y + 26, W, 2);
+      ctx.fillRect(0, GROUND_Y + 52, W, 2);
+    } else if (uiState.stage === 'valley') {
+      const g = ctx.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, '#082f49');
+      g.addColorStop(0.5, '#0284c7');
+      g.addColorStop(1, '#155e75');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+
+      // Drifting pixel clouds
+      ctx.fillStyle = 'rgba(224, 242, 254, 0.25)';
+      for (let c = 0; c < 4; c++) {
+        const cx = ((c * 260 + game.tick * 0.4) % (W + 160)) - 80;
+        const cy = 65 + (c % 2) * 35;
+        ctx.fillRect(cx, cy, 90, 18);
+        ctx.fillRect(cx + 16, cy - 10, 56, 12);
+      }
+
+      // Multi-layer cascading waterfall
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(396, 108, 168, GROUND_Y - 108);
+      ctx.fillStyle = '#7dd3fc';
+      ctx.fillRect(412, 108, 136, GROUND_Y - 108);
+      ctx.fillStyle = '#e0f2fe';
+      const offset = (game.tick * 6) % 44;
+      for (let wy = 108 + offset; wy < GROUND_Y; wy += 44) {
+        ctx.fillRect(422, wy, 18, 22);
+        ctx.fillRect(470, wy - 14, 24, 24);
+        ctx.fillRect(516, wy + 4, 16, 18);
+      }
+      // Rising waterfall mist
+      ctx.fillStyle = 'rgba(240, 249, 255, 0.42)';
+      for (let m = 0; m < 6; m++) {
+        const mx = 395 + m * 28 + Math.sin(game.tick * 0.1 + m) * 6;
+        const my = GROUND_Y - 16 - ((game.tick + m * 9) % 20);
+        ctx.fillRect(mx, my, 26, 16);
+      }
+
+      // Layered mossy cliffs
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(0, 145, 396, GROUND_Y - 145);
+      ctx.fillRect(564, 145, 396, GROUND_Y - 145);
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(0, 145, 396, 22);
+      ctx.fillRect(564, 145, 396, 22);
+      ctx.fillStyle = '#15803d';
+      ctx.fillRect(0, 138, 396, 10);
+      ctx.fillRect(564, 138, 396, 10);
+      // Stone ledges
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(40, 240, 120, 12);
+      ctx.fillRect(760, 260, 140, 12);
+
+      // Carved stone bridge floor
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(0, GROUND_Y, W, H - GROUND_Y);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(0, GROUND_Y, W, 6);
+      ctx.fillStyle = '#1e293b';
+      for (let bx = 0; bx < W; bx += 64) {
+        ctx.fillRect(bx, GROUND_Y + 6, 4, H - GROUND_Y);
+        ctx.fillRect(bx + 12, GROUND_Y + 28, 40, 4);
+      }
+    } else {
+      // Sunset Dojo Rooftop (Rich 16-bit Parallax)
+      const g = ctx.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, '#1e0b36');
+      g.addColorStop(0.38, '#7c2d12');
+      g.addColorStop(0.75, '#ea580c');
+      g.addColorStop(1, '#fbbf24');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+
+      // Retro striped giant pixel sun with halo
+      ctx.fillStyle = 'rgba(253, 224, 71, 0.22)';
+      ctx.fillRect(W / 2 - 86, 104, 172, 172);
+      ctx.fillStyle = '#fef08a';
+      ctx.fillRect(W / 2 - 64, 126, 128, 128);
+      ctx.fillStyle = '#fb923c';
+      ctx.fillRect(W / 2 - 64, 206, 128, 8);
+      ctx.fillRect(W / 2 - 64, 222, 128, 10);
+      ctx.fillRect(W / 2 - 64, 240, 128, 14);
+
+      // Drifting sunset clouds
+      ctx.fillStyle = 'rgba(254, 215, 170, 0.28)';
+      for (let c = 0; c < 4; c++) {
+        const cx = ((c * 270 + game.tick * 0.35) % (W + 180)) - 90;
+        const cy = 92 + (c % 2) * 44;
+        ctx.fillRect(cx, cy, 100, 14);
+        ctx.fillRect(cx + 20, cy - 8, 60, 10);
+      }
+
+      // Layered distant mountains
+      ctx.fillStyle = '#3b1742';
+      ctx.beginPath();
+      ctx.moveTo(0, GROUND_Y);
+      ctx.lineTo(150, 290);
+      ctx.lineTo(310, 385);
+      ctx.lineTo(490, 270);
+      ctx.lineTo(680, 375);
+      ctx.lineTo(840, 285);
+      ctx.lineTo(W, 360);
+      ctx.lineTo(W, GROUND_Y);
+      ctx.closePath();
+      ctx.fill();
+
+      // Detailed 2-tier Pagodas on left & right with glowing swaying lanterns
+      const drawPagoda = (px) => {
+        ctx.fillStyle = '#1e1b4b';
+        ctx.fillRect(px + 20, 290, 120, 178);
+        ctx.fillRect(px, 280, 160, 16);
+        ctx.fillRect(px + 34, 236, 92, 46);
+        ctx.fillRect(px + 18, 226, 124, 14);
+        // Warm dojo window glow
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillRect(px + 54, 326, 52, 34);
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(px + 78, 326, 4, 34);
+        ctx.fillRect(px + 54, 342, 52, 4);
+        // Swaying red lanterns
+        const sway = Math.round(Math.sin(game.tick * 0.08) * 3);
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(px + 10 + sway, 298, 12, 16);
+        ctx.fillRect(px + 138 + sway, 298, 12, 16);
+        ctx.fillStyle = '#fde047';
+        ctx.fillRect(px + 13 + sway, 302, 6, 8);
+        ctx.fillRect(px + 141 + sway, 302, 6, 8);
+      };
+      drawPagoda(44);
+      drawPagoda(W - 204);
+
+      // Flickering arena torches
+      [250, W - 250].forEach((tx, idx) => {
+        ctx.fillStyle = '#451a03';
+        ctx.fillRect(tx - 5, GROUND_Y - 58, 10, 58);
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(tx - 10, GROUND_Y - 64, 20, 8);
+        const fl = (game.tick + idx * 5) % 8 < 4 ? 0 : 3;
+        ctx.fillStyle = '#f97316';
+        ctx.fillRect(tx - 8, GROUND_Y - 82 - fl, 16, 18 + fl);
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(tx - 4, GROUND_Y - 76 - fl, 8, 12);
+      });
+
+      // Floating cherry blossom petals / sunset embers
+      for (let p = 0; p < 14; p++) {
+        const px = ((p * 89 + game.tick * 1.3) % W);
+        const py = ((p * 47 + game.tick * 0.9 + Math.sin(game.tick * 0.05 + p) * 18) % GROUND_Y);
+        ctx.fillStyle = p % 2 === 0 ? '#fda4af' : '#fde047';
+        ctx.fillRect(Math.round(px), Math.round(py), 4, 4);
+      }
+
+      // Wooden dojo floor with perspective planks & rail trim
+      ctx.fillStyle = '#451a03';
+      ctx.fillRect(0, GROUND_Y, W, H - GROUND_Y);
+      ctx.fillStyle = '#d97706';
+      ctx.fillRect(0, GROUND_Y, W, 6);
+      ctx.fillStyle = '#92400e';
+      ctx.fillRect(0, GROUND_Y + 6, W, 6);
+      ctx.fillStyle = '#290f02';
+      for (let gx = 0; gx < W; gx += 48) {
+        ctx.fillRect(gx, GROUND_Y + 6, 4, H - GROUND_Y);
+      }
+      ctx.fillStyle = 'rgba(251, 191, 36, 0.14)';
+      ctx.fillRect(0, GROUND_Y + 32, W, 3);
+    }
+  }
+
+  function drawHUD(ctx) {
+    const [p1, p2] = game.fighters;
+    if (!p1 || !p2) return;
+
+    const maxPulse = Math.floor(game.tick / 6) % 2 === 0;
+
+    // --- P1 HUD (Left) ---
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+    ctx.fillRect(20, 14, 386, 76);
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(20, 14, 386, 76);
+
+    // P1 Mini Portrait Box
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(26, 22, 48, 50);
+    ctx.strokeStyle = 'rgba(56,189,248,0.6)';
+    ctx.strokeRect(26, 22, 48, 50);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(27, 23, 46, 48);
+    ctx.clip();
+    drawPixelFighter(ctx, p1.def, 50, 74, 1, 'idle', 0, 1.3, { portrait: true });
+    ctx.restore();
+
+    // P1 HP (with delayed golden damage drain)
+    const barW = 314;
+    const p1DispW = Math.max(0, (p1.displayHp / p1.maxHp) * barW);
+    const p1HpW = Math.max(0, (p1.hp / p1.maxHp) * barW);
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(82, 40, barW, 16);
+    ctx.fillStyle = '#f59e0b';
+    ctx.fillRect(82, 40, p1DispW, 16);
+    ctx.fillStyle = p1.hp < p1.maxHp * 0.28 ? '#ef4444' : '#22c55e';
+    ctx.fillRect(82, 40, p1HpW, 16);
+    ctx.fillStyle = 'rgba(255,255,255,0.22)';
+    ctx.fillRect(82, 40, p1HpW, 5);
+
+    // P1 Ki
+    const p1KiW = Math.max(0, (p1.ki / p1.maxKi) * 232);
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(82, 60, 232, 8);
+    ctx.fillStyle = p1.ki >= 100 ? (maxPulse ? '#fef08a' : '#f59e0b') : '#38bdf8';
+    ctx.fillRect(82, 60, p1KiW, 8);
+
+    // P1 Shield Health Bar (Thanh Máu Khiên)
+    const p1ShPct = p1.shieldHp / p1.maxShieldHp;
+    const p1ShW = Math.max(0, p1ShPct * 232);
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(82, 74, 232, 8);
+    ctx.fillStyle = p1.state === 'stun' ? '#ef4444' : p1ShPct > 0.5 ? '#22d3ee' : p1ShPct > 0.25 ? '#f59e0b' : '#ef4444';
+    ctx.fillRect(82, 74, p1ShW, 8);
+
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = '700 14px "Be Vietnam Pro", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(`1P  ${p1.def.name}`, 82, 34);
+    ctx.font = '700 10px "Chakra Petch", sans-serif';
+    ctx.fillStyle = p1.state === 'stun' ? '#f87171' : '#67e8f9';
+    ctx.fillText(p1.state === 'stun' ? 'VỠ KHIÊN!' : `KHIÊN ${Math.round(p1ShPct * 100)}%`, 322, 82);
+    if (p1.ki >= 100) {
+      ctx.fillStyle = maxPulse ? '#fef08a' : '#fb923c';
+      ctx.font = '700 11px "Chakra Petch", sans-serif';
+      ctx.fillText('MAX! [I]', 322, 68);
+    }
+
+    // --- P2 HUD (Right) ---
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+    ctx.fillRect(W - 406, 14, 386, 76);
+    ctx.strokeStyle = '#f43f5e';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(W - 406, 14, 386, 76);
+
+    // P2 Mini Portrait Box
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(W - 74, 22, 48, 50);
+    ctx.strokeStyle = 'rgba(244,63,94,0.6)';
+    ctx.strokeRect(W - 74, 22, 48, 50);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(W - 73, 23, 46, 48);
+    ctx.clip();
+    drawPixelFighter(ctx, p2.def, W - 50, 74, -1, 'idle', 0, 1.3, { portrait: true });
+    ctx.restore();
+
+    const p2DispW = Math.max(0, (p2.displayHp / p2.maxHp) * barW);
+    const p2HpW = Math.max(0, (p2.hp / p2.maxHp) * barW);
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(W - 396, 40, barW, 16);
+    ctx.fillStyle = '#f59e0b';
+    ctx.fillRect(W - 396 + (barW - p2DispW), 40, p2DispW, 16);
+    ctx.fillStyle = p2.hp < p2.maxHp * 0.28 ? '#ef4444' : '#22c55e';
+    ctx.fillRect(W - 396 + (barW - p2HpW), 40, p2HpW, 16);
+    ctx.fillStyle = 'rgba(255,255,255,0.22)';
+    ctx.fillRect(W - 396 + (barW - p2HpW), 40, p2HpW, 5);
+
+    const p2KiW = Math.max(0, (p2.ki / p2.maxKi) * 232);
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(W - 314, 60, 232, 8);
+    ctx.fillStyle = p2.ki >= 100 ? (maxPulse ? '#fef08a' : '#f59e0b') : '#fb7185';
+    ctx.fillRect(W - 314 + (232 - p2KiW), 60, p2KiW, 8);
+
+    // P2 Shield Health Bar (Thanh Máu Khiên)
+    const p2ShPct = p2.shieldHp / p2.maxShieldHp;
+    const p2ShW = Math.max(0, p2ShPct * 232);
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(W - 314, 74, 232, 8);
+    ctx.fillStyle = p2.state === 'stun' ? '#ef4444' : p2ShPct > 0.5 ? '#22d3ee' : p2ShPct > 0.25 ? '#f59e0b' : '#ef4444';
+    ctx.fillRect(W - 314 + (232 - p2ShW), 74, p2ShW, 8);
+
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = '700 14px "Be Vietnam Pro", sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText(`${p2.def.name}  ${uiState.mode === '1p' ? 'AI' : '2P'}`, W - 82, 34);
+    ctx.font = '700 10px "Chakra Petch", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = p2.state === 'stun' ? '#f87171' : '#67e8f9';
+    ctx.fillText(p2.state === 'stun' ? 'VỠ KHIÊN!' : `KHIÊN ${Math.round(p2ShPct * 100)}%`, W - 398, 82);
+    if (p2.ki >= 100) {
+      ctx.fillStyle = maxPulse ? '#fef08a' : '#fb923c';
+      ctx.font = '700 11px "Chakra Petch", sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('MAX! [5]', W - 398, 68);
+    }
+
+    // Center Timer & Win Dots
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(W / 2 - 42, 14, 84, 56);
+    ctx.strokeStyle = '#f59e0b';
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(W / 2 - 42, 14, 84, 56);
+    ctx.fillStyle = '#fef08a';
+    ctx.font = '700 34px "Chakra Petch", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(String(game.timer).padStart(2, '0'), W / 2, 54);
+
+    // Round Win Indicators
+    for (let i = 0; i < 2; i++) {
+      ctx.fillStyle = i < game.p1Wins ? '#facc15' : '#334155';
+      ctx.fillRect(382 - i * 18, 96, 12, 12);
+      ctx.fillStyle = i < game.p2Wins ? '#facc15' : '#334155';
+      ctx.fillRect(W - 394 + i * 18, 96, 12, 12);
+    }
+
+    // Combo Counters
+    if (p1.comboHits >= 2) {
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '700 26px "Chakra Petch", sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(`${p1.comboHits} COMBO!`, 30, 128);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillText(`${p1.comboHits} COMBO!`, 28, 126);
+    }
+    if (p2.comboHits >= 2) {
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '700 26px "Chakra Petch", sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText(`${p2.comboHits} COMBO!`, W - 26, 128);
+      ctx.fillStyle = '#fb7185';
+      ctx.fillText(`${p2.comboHits} COMBO!`, W - 28, 126);
+    }
+
+    // Center Banner (Round Start / KO) — crisp Vietnamese Chakra Petch font
+    if (game.bannerTimer > 0 && game.bannerText) {
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.84)';
+      ctx.fillRect(0, H / 2 - 48, W, 96);
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillRect(0, H / 2 - 48, W, 3);
+      ctx.fillRect(0, H / 2 + 45, W, 3);
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '700 38px "Chakra Petch", "Be Vietnam Pro", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(game.bannerText, W / 2 + 3, H / 2 + 15);
+      ctx.fillStyle = '#fde047';
+      ctx.fillText(game.bannerText, W / 2, H / 2 + 12);
+    }
+  }
+
+  function renderGame() {
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+
+    ctx.save();
+    if (game.shake > 0) {
+      const sx = (Math.random() - 0.5) * game.shake;
+      const sy = (Math.random() - 0.5) * game.shake;
+      ctx.translate(sx, sy);
+    }
+
+    drawStageBackground(ctx);
+
+    // KHAI TRIỂN LÃNH ĐỊA: VŨ TRƯỜNG DISCO (Mirror Ball + Neon Dancefloor + Spotlights!)
+    if (game.discoDomain) {
+      const dd = game.discoDomain;
+      const dFade = Math.min(1, dd.timer / 30);
+      ctx.save();
+      ctx.globalAlpha = 0.88 * dFade;
+      // Nightclub deep disco gradient backdrop
+      const bg = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
+      bg.addColorStop(0, '#120524');
+      bg.addColorStop(0.55, '#2b0a4e');
+      bg.addColorStop(1, '#1a0b38');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, GROUND_Y);
+
+      // Pulsing background neon equalizer bars
+      const eqCols = ['#f472b6', '#38bdf8', '#fde047', '#a855f7', '#4ade80'];
+      for (let e = 0; e < 24; e++) {
+        const bh = 28 + Math.abs(Math.sin(game.tick * 0.18 + e * 0.7)) * 90;
+        ctx.fillStyle = eqCols[e % eqCols.length] + '33';
+        ctx.fillRect(e * 42 + 6, GROUND_Y - bh, 32, bh);
+      }
+
+      // Rotating multicolored spotlight beams from the Mirror Ball!
+      ctx.globalCompositeOperation = 'lighter';
+      const bx = W / 2;
+      const by = 112;
+      for (let b = 0; b < 8; b++) {
+        const ang = (b * Math.PI) / 4 + game.tick * 0.024 * (b % 2 === 0 ? 1 : -1);
+        ctx.fillStyle = eqCols[b % eqCols.length] + '26';
+        ctx.beginPath();
+        ctx.moveTo(bx, by);
+        ctx.lineTo(bx + Math.cos(ang - 0.12) * 620, by + Math.sin(ang - 0.12) * 520);
+        ctx.lineTo(bx + Math.cos(ang + 0.12) * 620, by + Math.sin(ang + 0.12) * 520);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Glittering mirror-ball reflection dots across the entire arena
+      for (let d = 0; d < 42; d++) {
+        const dx = ((d * 97 + game.tick * (d % 2 === 0 ? 2.6 : -2.2)) % W + W) % W;
+        const dy = 70 + ((d * 61 + Math.sin(game.tick * 0.05 + d) * 35) % (GROUND_Y - 90));
+        ctx.fillStyle = d % 3 === 0 ? '#ffffff' : eqCols[d % eqCols.length];
+        ctx.fillRect(Math.round(dx), Math.round(dy), 5, 5);
+      }
+      ctx.globalCompositeOperation = 'source-over';
+
+      // Illuminated Neon Checkerboard Disco Dance Floor!
+      const tileW = 48;
+      const beatIdx = Math.floor(game.tick / 12);
+      for (let row = 0; row < 3; row++) {
+        for (let col = 0; col < Math.ceil(W / tileW); col++) {
+          const cIdx = (col + row + beatIdx) % eqCols.length;
+          ctx.fillStyle = eqCols[cIdx] + (row === 0 ? 'cc' : row === 1 ? '88' : '55');
+          ctx.fillRect(col * tileW + 2, GROUND_Y + row * 28 + 2, tileW - 4, 24);
+          ctx.fillStyle = 'rgba(255,255,255,0.25)';
+          ctx.fillRect(col * tileW + 4, GROUND_Y + row * 28 + 4, tileW - 8, 4);
+        }
+      }
+
+      // Giant Spinning Disco Mirror Ball hanging at top center
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(bx - 2, 0, 4, by - 36);
+      ctx.save();
+      ctx.translate(bx, by);
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath(); ctx.arc(0, 0, 38, 0, Math.PI * 2); ctx.fill();
+      ctx.save();
+      ctx.beginPath(); ctx.arc(0, 0, 36, 0, Math.PI * 2); ctx.clip();
+      const spinOff = (game.tick * 1.4) % 12;
+      for (let my = -36; my < 36; my += 9) {
+        for (let mx = -48; mx < 48; mx += 10) {
+          const sx = mx + spinOff;
+          const shine = ((Math.floor(mx / 10) + Math.floor(my / 9) + Math.floor(game.tick / 5)) % 4);
+          ctx.fillStyle = shine === 0 ? '#ffffff' : shine === 1 ? '#e0f2fe' : shine === 2 ? '#f472b6' : '#94a3b8';
+          ctx.fillRect(Math.round(sx), my, 8, 7);
+        }
+      }
+      ctx.restore();
+      // Mirror ball outer sparkle halo
+      ctx.globalCompositeOperation = 'lighter';
+      const bglow = ctx.createRadialGradient(0, 0, 12, 0, 0, 56);
+      bglow.addColorStop(0, 'rgba(255,255,255,0.55)');
+      bglow.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = bglow;
+      ctx.fillRect(-56, -56, 112, 112);
+      ctx.restore();
+
+      // Domain active banner bar
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+      ctx.fillRect(W / 2 - 150, 74, 300, 18);
+      ctx.fillStyle = '#f472b6';
+      ctx.fillRect(W / 2 - 148, 76, Math.round(296 * (dd.timer / dd.maxTimer)), 14);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 10px "Chakra Petch", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('🪩 LÃNH ĐỊA VŨ TRƯỜNG DISCO (ĐỐI THỦ BỊ CHẬM & NHÚN NHẢY)', W / 2, 87);
+      ctx.restore();
+    }
+
+    // Dramatic dark flash + manga speed lines during Ultimate activation
+    if (game.ultFlash > 0) {
+      ctx.fillStyle = `rgba(5, 8, 22, ${Math.min(0.65, game.ultFlash * 0.032)})`;
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = 'rgba(250, 204, 21, 0.25)';
+      for (let l = 0; l < 12; l++) {
+        const ly = (l * 47 + game.tick * 19) % H;
+        ctx.fillRect(0, ly, W, 4);
+      }
+    }
+
+    // Afterimages
+    game.afterimages.forEach(a => {
+      ctx.save();
+      ctx.globalAlpha = a.life / 16;
+      drawPixelFighter(ctx, a.def, a.x, a.y, a.facing, 'run', game.tick, 2.7, { form: a.form || 1 });
+      ctx.restore();
+    });
+
+    // Wet Neon Street Fighter Reflections & Dynamic Floor Light Pools
+    if (uiState.stage === 'neon') {
+      game.fighters.forEach(f => {
+        ctx.save();
+        ctx.globalAlpha = 0.22;
+        ctx.translate(Math.round(f.x), GROUND_Y * 2 - Math.round(f.y) + 6);
+        ctx.scale(1, -0.55);
+        drawPixelFighter(ctx, f.def, 0, 0, f.facing, f.state, game.tick, 2.7, { portrait: true });
+        ctx.restore();
+      });
+    }
+    // Dynamic floor glow pools under fighters (MAX Ki) & projectiles
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    game.fighters.forEach(f => {
+      if (f.ki >= 100 || f.state === 'ult' || f.state === 'special') {
+        const g = ctx.createRadialGradient(f.x, GROUND_Y + 4, 4, f.x, GROUND_Y + 4, 72);
+        g.addColorStop(0, f.def.aura + '88');
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(f.x - 75, GROUND_Y - 12, 150, 38);
+      }
+    });
+    game.projectiles.forEach(p => {
+      const g = ctx.createRadialGradient(p.x, GROUND_Y + 4, 2, p.x, GROUND_Y + 4, 58);
+      g.addColorStop(0, p.color + '77');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(p.x - 60, GROUND_Y - 10, 120, 32);
+    });
+    ctx.restore();
+
+    // Fighters + Dedicated Energy Guard Barrier when blocking
+    game.fighters.forEach(f => {
+      const isDiscoGrooving = !!(game.discoDomain && game.discoDomain.owner !== f.slot);
+      ctx.save();
+      if (isDiscoGrooving) {
+        // Forced Disco Bounce & Groove Sway!
+        const grooveY = -Math.abs(Math.sin(game.tick * 0.28)) * 11;
+        const grooveTilt = Math.sin(game.tick * 0.18) * 0.14;
+        ctx.translate(f.x, f.y + grooveY);
+        ctx.rotate(grooveTilt);
+        drawPixelFighter(ctx, f.def, 0, 0, f.facing, f.state, game.tick, 2.7, {
+          auraGlow: f.ki >= 100,
+          form: f.form
+        });
+      } else {
+        drawPixelFighter(ctx, f.def, f.x, f.y, f.facing, f.state, game.tick, 2.7, {
+          auraGlow: f.ki >= 100,
+          form: f.form
+        });
+      }
+      ctx.restore();
+      if (isDiscoGrooving) {
+        ctx.save();
+        ctx.font = 'bold 16px "Be Vietnam Pro", sans-serif';
+        ctx.textAlign = 'center';
+        const noteY = f.y - 116 + Math.sin(game.tick * 0.25) * 6;
+        ctx.fillStyle = Math.floor(game.tick / 8) % 2 === 0 ? '#f472b6' : '#fde047';
+        ctx.fillText('♪ ♫ ♪', f.x, noteY);
+        ctx.restore();
+      }
+      if (f.state === 'stun') {
+        // Spinning dizzy stars overhead during 1-second Guard Break stun
+        ctx.save();
+        for (let st = 0; st < 3; st++) {
+          const ang = game.tick * 0.2 + (st * Math.PI * 2) / 3;
+          const dx = f.x + Math.cos(ang) * 26;
+          const dy = f.y - 108 + Math.sin(ang) * 7;
+          ctx.fillStyle = st % 2 === 0 ? '#fde047' : '#38bdf8';
+          ctx.fillRect(Math.round(dx - 4), Math.round(dy - 4), 8, 8);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(Math.round(dx - 2), Math.round(dy - 2), 4, 4);
+        }
+        ctx.restore();
+      }
+      if (f.state === 'block') {
+        const sx = f.x + f.facing * 28;
+        const sy = f.y - 54;
+        const shieldPct = f.shieldHp / f.maxShieldHp;
+        const pulse = 1 + Math.sin(game.tick * 0.4) * 0.08;
+        const shieldColor = f.blockHoldFrames <= 11 ? '#e0f2fe'
+          : shieldPct > 0.5 ? '#38bdf8'
+          : shieldPct > 0.25 ? '#f59e0b' : '#ef4444';
+        const shieldFill = shieldPct > 0.5 ? 'rgba(56, 189, 248, 0.24)'
+          : shieldPct > 0.25 ? 'rgba(245, 158, 11, 0.26)' : 'rgba(239, 68, 68, 0.32)';
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        // Outer hexagonal barrier glow (shifts cyan -> amber -> red as shield weakens)
+        ctx.strokeStyle = shieldColor;
+        ctx.fillStyle = shieldFill;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        for (let k = 0; k < 6; k++) {
+          const ang = (k * Math.PI) / 3 + Math.PI / 6;
+          const px = sx + Math.cos(ang) * 20 * pulse;
+          const py = sy + Math.sin(ang) * 42 * pulse;
+          if (k === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        // Inner energy lattice line
+        ctx.strokeStyle = 'rgba(224, 242, 254, 0.65)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy - 34);
+        ctx.lineTo(sx, sy + 34);
+        ctx.moveTo(sx - 12, sy - 16);
+        ctx.lineTo(sx + 12, sy + 16);
+        ctx.moveTo(sx + 12, sy - 16);
+        ctx.lineTo(sx - 12, sy + 16);
+        ctx.stroke();
+        ctx.restore();
+      }
+    });
+
+    // High-Impact Projectiles & Ultimate Waves (Additive Energy Glow)
+    game.projectiles.forEach(p => {
+      ctx.save();
+      const dir = Math.sign(p.vx || 1);
+      if (p.kind === 'crescent') {
+        // Kiếm khí lưỡi liềm phát sáng sắc lẹm!
+        ctx.translate(Math.round(p.x), Math.round(p.y));
+        ctx.scale(dir, 1);
+        ctx.globalCompositeOperation = 'lighter';
+        const rad = p.h * 0.52;
+        // Trailing ghost blade
+        ctx.fillStyle = p.color;
+        ctx.globalAlpha = 0.35;
+        ctx.beginPath();
+        ctx.arc(-14, 0, rad * 0.95, -1.25, 1.25);
+        ctx.arc(-28, 0, rad * 0.85, 1.15, -1.15, true);
+        ctx.closePath();
+        ctx.fill();
+        // Main glowing crescent blade
+        ctx.globalAlpha = 0.88;
+        ctx.beginPath();
+        ctx.arc(0, 0, rad, -1.3, 1.3);
+        ctx.arc(-rad * 0.42, 0, rad * 0.92, 1.2, -1.2, true);
+        ctx.closePath();
+        ctx.fill();
+        // Razor white inner core
+        ctx.fillStyle = '#ffffff';
+        ctx.globalAlpha = 0.95;
+        ctx.beginPath();
+        ctx.arc(4, 0, rad * 0.86, -1.15, 1.15);
+        ctx.arc(-rad * 0.24, 0, rad * 0.82, 1.05, -1.05, true);
+        ctx.closePath();
+        ctx.fill();
+      } else if (p.kind === 'fireball' || p.kind === 'fireDragon') {
+        // Cầu Lửa & Đại Hỏa Long rực cháy với đuôi lửa
+        ctx.translate(Math.round(p.x), Math.round(p.y));
+        ctx.scale(dir, 1);
+        ctx.globalCompositeOperation = 'lighter';
+        const rx = p.w * 0.52;
+        const ry = p.h * 0.5;
+        const flick = Math.sin(game.tick * 0.8) * 5;
+        // Flame comet tail
+        ctx.fillStyle = '#ea580c';
+        ctx.globalAlpha = 0.55;
+        ctx.beginPath();
+        ctx.moveTo(rx * 0.4, -ry * 0.85);
+        ctx.lineTo(-rx * 1.9 - flick, 0);
+        ctx.lineTo(rx * 0.4, ry * 0.85);
+        ctx.closePath();
+        ctx.fill();
+        // Outer corona
+        ctx.fillStyle = '#f97316';
+        ctx.globalAlpha = 0.85;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, rx + flick * 0.4, ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Bright yellow flame core
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.ellipse(rx * 0.12, 0, rx * 0.68, ry * 0.66, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // White-hot center
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.ellipse(rx * 0.22, 0, rx * 0.35, ry * 0.35, 0, 0, Math.PI * 2);
+        ctx.fill();
+        if (p.kind === 'fireDragon') {
+          // Dragon eyes & flame horns
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.fillStyle = '#fef08a';
+          ctx.fillRect(rx * 0.2, -12, 12, 6);
+          ctx.fillStyle = '#dc2626';
+          ctx.fillRect(rx * 0.32, -11, 5, 4);
+        }
+      } else if (p.kind === 'kunai') {
+        // Phi Tiêu Lôi xoay tròn kèm vòng sét
+        ctx.translate(Math.round(p.x), Math.round(p.y));
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, 20 + Math.sin(game.tick) * 3, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.rotate(game.tick * 0.55 * dir);
+        ctx.fillStyle = '#e2e8f0';
+        for (let b = 0; b < 4; b++) {
+          ctx.rotate(Math.PI / 2);
+          ctx.beginPath();
+          ctx.moveTo(0, -4);
+          ctx.lineTo(20, 0);
+          ctx.lineTo(0, 4);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.arc(0, 0, 5, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (p.kind === 'kiOrb') {
+        // Sóng Xung Kích / Quả cầu năng lượng có vòng quỹ đạo
+        ctx.translate(Math.round(p.x), Math.round(p.y));
+        ctx.globalCompositeOperation = 'lighter';
+        const r = p.w * 0.48;
+        ctx.fillStyle = p.color;
+        ctx.globalAlpha = 0.55;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 1.25, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 0.9;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.85, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.45, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.rotate(game.tick * 0.25);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, r * 1.35, r * 0.42, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (p.kind === 'moonPath') {
+        // Con Đường Mặt Trăng (luminous lunar tile + crescent emblem + rising glow)
+        ctx.translate(Math.round(p.x), Math.round(p.y));
+        const fade = Math.min(1, p.life / 24);
+        ctx.globalAlpha = fade;
+        ctx.globalCompositeOperation = 'lighter';
+        const mg = ctx.createRadialGradient(0, 4, 4, 0, 4, 38);
+        mg.addColorStop(0, '#ffffff');
+        mg.addColorStop(0.45, '#38bdf8cc');
+        mg.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = mg;
+        ctx.fillRect(-38, -22, 76, 36);
+        // Glowing floor strip
+        ctx.fillStyle = '#e0f2fe';
+        ctx.fillRect(-26, 4, 52, 6);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(-22, 6, 44, 2);
+        // Mini crescent moon floating above tile
+        const floatY = -10 + Math.sin(game.tick * 0.25 + p.x) * 3;
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath(); ctx.arc(0, floatY, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath(); ctx.arc(3, floatY - 1, 5.5, 0, Math.PI * 2); ctx.fill();
+      } else if (p.kind === 'pingpong') {
+        ctx.translate(Math.round(p.x), Math.round(p.y));
+        ctx.globalCompositeOperation = 'lighter';
+        const pg = ctx.createRadialGradient(0, 0, 2, 0, 0, 14);
+        pg.addColorStop(0, '#ffffff');
+        pg.addColorStop(0.45, p.returning ? '#2dd4bf' : p.color);
+        pg.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = pg;
+        ctx.fillRect(-14, -14, 28, 28);
+        ctx.globalCompositeOperation = 'source-over';
+        // Crisp round ping-pong ball + spinning orange stripe
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath(); ctx.arc(0, 0, 7.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = p.color === '#fb923c' ? '#fb923c' : '#f8fafc';
+        ctx.beginPath(); ctx.arc(0, 0, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ef4444';
+        ctx.rotate(game.tick * 0.45);
+        ctx.fillRect(-5, -1, 10, 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(-2, -4, 2, 2);
+      } else if (p.kind === 'firefly') {
+        ctx.translate(Math.round(p.x), Math.round(p.y));
+        ctx.globalCompositeOperation = 'lighter';
+        const g = ctx.createRadialGradient(0, 0, 2, 0, 0, 18);
+        g.addColorStop(0, '#ffffff');
+        g.addColorStop(0.4, '#fde047');
+        g.addColorStop(0.75, '#f97316aa');
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(-18, -18, 36, 36);
+        const wFlap = Math.sin(game.tick * 1.1) * 4;
+        ctx.fillStyle = '#fef9c3';
+        ctx.fillRect(-7, -5 + wFlap * 0.5, 5, 3);
+        ctx.fillRect(2, -5 - wFlap * 0.5, 5, 3);
+      } else if (p.kind === 'sonicWave') {
+        ctx.translate(Math.round(p.x), Math.round(p.y));
+        ctx.scale(dir, 1);
+        ctx.globalCompositeOperation = 'lighter';
+        for (let r = 0; r < 4; r++) {
+          const rad = 28 + r * 22 + Math.sin(game.tick * 0.6 + r) * 5;
+          ctx.strokeStyle = r % 2 === 0 ? '#e879f9' : '#38bdf8';
+          ctx.lineWidth = 9 - r * 1.5;
+          ctx.beginPath();
+          ctx.arc(-r * 14, 0, rad, -1.15, 1.15);
+          ctx.stroke();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(-r * 14 + 3, 0, rad * 0.96, -1.0, 1.0);
+          ctx.stroke();
+        }
+      } else if (p.kind === 'tsunami') {
+        ctx.translate(Math.round(p.x), Math.round(p.y));
+        ctx.scale(dir, 1);
+        const h2 = p.h / 2;
+        const w2 = p.w / 2;
+        const wg = ctx.createLinearGradient(0, -h2, 0, h2);
+        wg.addColorStop(0, '#38bdf8');
+        wg.addColorStop(0.45, '#0284c7');
+        wg.addColorStop(1, '#0c4a6e');
+        ctx.fillStyle = wg;
+        ctx.beginPath();
+        ctx.moveTo(-w2, h2);
+        ctx.quadraticCurveTo(-w2 * 0.3, -h2 * 1.1, w2 * 0.9, -h2 * 0.85);
+        ctx.quadraticCurveTo(w2 * 0.25, -h2 * 0.25, w2 * 0.85, h2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#f0f9ff';
+        for (let fm = 0; fm < 6; fm++) {
+          const fx = w2 * 0.65 - fm * 14 + Math.sin(game.tick * 0.5 + fm) * 4;
+          const fy = -h2 * 0.82 + fm * 10;
+          ctx.fillRect(Math.round(fx), Math.round(fy), 16, 12);
+        }
+        ctx.fillStyle = 'rgba(224, 242, 254, 0.55)';
+        ctx.fillRect(-w2 * 0.6, h2 - 16, p.w * 0.9, 14);
+      } else if (p.kind === 'money') {
+        // Sấp tiền 10 triệu đồng (pixel stack of 500k banknotes + trailing glow)
+        ctx.translate(Math.round(p.x), Math.round(p.y));
+        ctx.rotate((game.tick * 0.28) * dir);
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(-24, -14, 48, 28);
+        ctx.fillStyle = '#15803d';
+        ctx.fillRect(-22, -12, 44, 24);
+        ctx.fillStyle = '#4ade80';
+        ctx.fillRect(-20, -10, 40, 20);
+        ctx.fillStyle = '#0ea5e9';
+        ctx.fillRect(-17, -7, 34, 14);
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(-6, -12, 12, 24);
+        ctx.fillStyle = '#fef08a';
+        ctx.font = '700 9px "Chakra Petch", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('10TR', 0, 3);
+      } else if (p.kind === 'star') {
+        // Ngôi sao vàng phát sáng rực rỡ kèm vệt sao băng (Tuyệt kỹ 10 Sao)
+        ctx.translate(Math.round(p.x), Math.round(p.y));
+        ctx.globalCompositeOperation = 'lighter';
+        // Comet glow trail
+        const grad = ctx.createLinearGradient(0, 0, -dir * 52, 0);
+        grad.addColorStop(0, 'rgba(250, 204, 21, 0.85)');
+        grad.addColorStop(1, 'rgba(250, 204, 21, 0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(dir > 0 ? -52 : 0, -9, 52, 18);
+        ctx.rotate(game.tick * 0.26);
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath();
+        for (let k = 0; k < 10; k++) {
+          const r = k % 2 === 0 ? 20 : 9;
+          const a = (k * Math.PI) / 5 - Math.PI / 2;
+          if (k === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+          else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#fef9c3';
+        ctx.beginPath();
+        for (let k = 0; k < 10; k++) {
+          const r = k % 2 === 0 ? 13 : 5;
+          const a = (k * Math.PI) / 5 - Math.PI / 2;
+          if (k === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+          else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+        }
+        ctx.closePath();
+        ctx.fill();
+      } else {
+        ctx.fillStyle = p.color;
+        ctx.fillRect(p.x - p.w / 2, p.y - p.h / 2, p.w, p.h);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(p.x - p.w / 2 + 6, p.y - p.h / 2 + 6, Math.max(4, p.w - 12), Math.max(4, p.h - 12));
+      }
+      ctx.restore();
+    });
+
+    // Dedicated Luminous VFX Layer (Kiếm Khí Arcs, Fire Arcs, Lightning, Palm Waves, Kame Beam, Hit Sparks!)
+    game.vfx.forEach(v => {
+      const t = v.life / v.maxLife; // 1 -> 0
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = Math.max(0, Math.min(1, t * 1.25));
+
+      if (v.type === 'slashArc') {
+        ctx.translate(v.x, v.y);
+        ctx.scale(v.facing, 1);
+        const expand = 1 + (1 - t) * 0.28;
+        const r = v.radius * expand;
+        // Outer luminous sword-energy crescent
+        ctx.strokeStyle = v.color;
+        ctx.lineWidth = Math.max(3, 18 * t);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(0, 0, r, v.startA, v.endA, v.startA > v.endA);
+        ctx.stroke();
+        // Razor-sharp white inner blade edge
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = Math.max(1.5, 7 * t);
+        ctx.beginPath();
+        ctx.arc(4, 0, r * 0.96, v.startA, v.endA, v.startA > v.endA);
+        ctx.stroke();
+      } else if (v.type === 'clawSlash') {
+        ctx.translate(v.x, v.y);
+        ctx.scale(v.facing, 1);
+        const sz = v.size * (0.8 + (1 - t) * 0.35);
+        [-14, 0, 14].forEach((offY, idx) => {
+          ctx.strokeStyle = '#ef4444';
+          ctx.lineWidth = Math.max(2, 9 * t);
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(-sz * 0.55, offY - sz * 0.45);
+          ctx.quadraticCurveTo(sz * 0.15, offY - 6 + idx * 3, sz * 0.65, offY + sz * 0.45);
+          ctx.stroke();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = Math.max(1, 3.5 * t);
+          ctx.stroke();
+        });
+      } else if (v.type === 'fireArc') {
+        ctx.translate(v.x, v.y);
+        ctx.scale(v.facing, 1);
+        const r = v.radius * (1 + (1 - t) * 0.35);
+        ctx.strokeStyle = '#ea580c';
+        ctx.lineWidth = Math.max(4, 22 * t);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(0, 0, r, -1.1, 1.1);
+        ctx.stroke();
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = Math.max(2, 10 * t);
+        ctx.beginPath();
+        ctx.arc(4, 0, r * 0.92, -0.95, 0.95);
+        ctx.stroke();
+      } else if (v.type === 'palmWave') {
+        // Sóng chưởng vàng Dán Lâm Thập Bát Chưởng
+        ctx.translate(v.x, v.y);
+        ctx.scale(v.facing, 1);
+        const prog = 1 - t;
+        const shiftX = prog * 34;
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = Math.max(3, 14 * t);
+        ctx.beginPath();
+        ctx.arc(shiftX, 0, v.radius * (0.65 + prog * 0.55), -1.0, 1.0);
+        ctx.stroke();
+        ctx.strokeStyle = '#fef9c3';
+        ctx.lineWidth = Math.max(2, 6 * t);
+        ctx.beginPath();
+        ctx.arc(shiftX + 5, 0, v.radius * (0.58 + prog * 0.55), -0.85, 0.85);
+        ctx.stroke();
+      } else if (v.type === 'lightningBolt') {
+        ctx.strokeStyle = v.color;
+        ctx.lineWidth = 6 * t;
+        ctx.beginPath();
+        ctx.moveTo(v.x1, v.y1);
+        const segs = 5;
+        for (let s = 1; s < segs; s++) {
+          const px = v.x1 + ((v.x2 - v.x1) * s) / segs;
+          const py = v.y1 + ((v.y2 - v.y1) * s) / segs + (Math.random() - 0.5) * 24;
+          ctx.lineTo(px, py);
+        }
+        ctx.lineTo(v.x2, v.y2);
+        ctx.stroke();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2.5 * t;
+        ctx.stroke();
+      } else if (v.type === 'lightningPillar') {
+        // Cột sét khổng lồ giáng từ trời xuống
+        ctx.strokeStyle = v.color;
+        ctx.lineWidth = 26 * t;
+        ctx.beginPath();
+        ctx.moveTo(v.x, 0);
+        for (let py = 40; py < v.y; py += 44) {
+          ctx.lineTo(v.x + (Math.random() - 0.5) * 32, py);
+        }
+        ctx.lineTo(v.x, v.y);
+        ctx.stroke();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 10 * t;
+        ctx.stroke();
+      } else if (v.type === 'kameBeam') {
+        // Siêu Chưởng Hủy Diệt (Kamehameha beam xuyên đấu trường!)
+        const beamH = 54 * (0.65 + 0.35 * Math.sin(game.tick * 0.9)) * Math.min(1, t * 2);
+        const startX = v.x;
+        const endX = v.facing > 0 ? W : 0;
+        const bx = Math.min(startX, endX);
+        const bw = Math.abs(endX - startX);
+        ctx.fillStyle = v.color;
+        ctx.fillRect(bx, v.y - beamH / 2, bw, beamH);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(bx, v.y - beamH * 0.24, bw, beamH * 0.48);
+        // Muzzle blast orb
+        ctx.fillStyle = v.color;
+        ctx.beginPath();
+        ctx.arc(startX, v.y, beamH * 0.72, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(startX, v.y, beamH * 0.38, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (v.type === 'shockRing') {
+        const prog = 1 - t;
+        const curR = v.radius + (v.maxRadius - v.radius) * prog;
+        ctx.strokeStyle = v.color;
+        ctx.lineWidth = Math.max(1.5, 6 * t);
+        ctx.beginPath();
+        ctx.arc(v.x, v.y, curR, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (v.type === 'groundCrack') {
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.globalAlpha = Math.min(1, t * 1.4);
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(v.x - 42, v.y + 4);
+        ctx.lineTo(v.x - 16, v.y - 2);
+        ctx.lineTo(v.x, v.y + 8);
+        ctx.lineTo(v.x + 22, v.y - 1);
+        ctx.lineTo(v.x + 46, v.y + 5);
+        ctx.stroke();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.strokeStyle = v.color;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      } else if (v.type === 'hitSpark') {
+        // 8-point anime impact starburst
+        ctx.translate(v.x, v.y);
+        ctx.fillStyle = v.color;
+        const outer = v.size * (0.6 + (1 - t) * 0.6);
+        ctx.beginPath();
+        for (let k = 0; k < 16; k++) {
+          const r = k % 2 === 0 ? outer : outer * 0.22;
+          const a = (k * Math.PI) / 8;
+          if (k === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+          else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(0, 0, outer * 0.24, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    });
+
+    // Pixel Particles
+    game.particles.forEach(pt => {
+      ctx.fillStyle = pt.color;
+      ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+      ctx.fillRect(Math.round(pt.x), Math.round(pt.y), pt.size, pt.size);
+    });
+    ctx.globalAlpha = 1;
+
+    // Damage / Skill Popups
+    game.popups.forEach(pop => {
+      ctx.fillStyle = '#0f172a';
+      ctx.font = `800 ${pop.size}px "Be Vietnam Pro", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.fillText(pop.text, pop.x + 2, pop.y + 2);
+      ctx.fillStyle = pop.color;
+      ctx.fillText(pop.text, pop.x, pop.y);
+    });
+
+    ctx.restore();
+
+    // Dramatic Anime Ultimate Cut-In Strip
+    if (game.ultCutIn) {
+      const c = game.ultCutIn;
+      const prog = 1 - c.life / c.maxLife;
+      const alpha = c.life < 6 ? c.life / 6 : Math.min(1, prog * 5);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      const bandY = H * 0.36;
+      const bandH = 104;
+      const grad = ctx.createLinearGradient(0, bandY, W, bandY);
+      grad.addColorStop(0, 'rgba(15, 23, 42, 0.94)');
+      grad.addColorStop(0.5, c.def.aura + 'cc');
+      grad.addColorStop(1, 'rgba(15, 23, 42, 0.94)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, bandY, W, bandH);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, bandY, W, 3);
+      ctx.fillRect(0, bandY + bandH - 3, W, 3);
+      // Speed streaks inside band
+      ctx.fillStyle = 'rgba(255,255,255,0.28)';
+      for (let s = 0; s < 8; s++) {
+        const sx = ((s * 140 + game.tick * 34 * c.facing) % (W + 200)) - 100;
+        ctx.fillRect(sx, bandY + 12 + s * 11, 110, 3);
+      }
+      // Magnified Fighter Portrait inside cut-in
+      const pX = c.facing > 0 ? 150 : W - 150;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, bandY + 3, W, bandH - 6);
+      ctx.clip();
+      drawPixelFighter(ctx, c.def, pX, bandY + (c.form === 2 ? 170 : 132), c.facing, 'ult', game.tick, c.form === 2 ? 2.6 : 3.6, { portrait: true, auraGlow: true, form: c.form || 1 });
+      ctx.restore();
+      // Bold Skill Title
+      ctx.textAlign = 'center';
+      ctx.font = '700 16px "Be Vietnam Pro", sans-serif';
+      ctx.fillStyle = '#fef08a';
+      ctx.fillText(c.def.name.toUpperCase(), W / 2, bandY + 38);
+      ctx.font = '700 34px "Chakra Petch", "Be Vietnam Pro", sans-serif';
+      ctx.fillStyle = '#0f172a';
+      ctx.fillText(c.title, W / 2 + 3, bandY + 80);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(c.title, W / 2, bandY + 77);
+      ctx.restore();
+    }
+
+    // Subtle Atmospheric Arena Vignette
+    const vig = ctx.createRadialGradient(W / 2, H / 2, H * 0.42, W / 2, H / 2, W * 0.68);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, 'rgba(2, 6, 23, 0.42)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, W, H);
+
+    drawHUD(ctx);
+  }
+
+  function resizeGameCanvas() {
+    const canvas = document.getElementById('gameCanvas');
+    canvas.width = W;
+    canvas.height = H;
+    if (game.running) renderGame();
+  }
+
+  function gameLoop() {
+    if (!game.running) return;
+    stepGame();
+    renderGame();
+    game.rafId = requestAnimationFrame(gameLoop);
+  }
+
+  function enterBattle() {
+    AudioFX.init();
+    AudioFX.select();
+    document.getElementById('selectScreen').classList.add('hidden');
+    document.getElementById('battleScreen').classList.remove('hidden');
+    document.getElementById('btnBackMenu').classList.remove('hidden');
+    document.getElementById('btnPause').classList.remove('hidden');
+
+    if (game.rafId) cancelAnimationFrame(game.rafId);
+    game.running = true;
+    game.paused = false;
+    resizeGameCanvas();
+    startRound(true);
+    gameLoop();
+  }
+
+  function exitBattle() {
+    game.running = false;
+    game.paused = false;
+    if (game.rafId) cancelAnimationFrame(game.rafId);
+    document.getElementById('battleScreen').classList.add('hidden');
+    document.getElementById('selectScreen').classList.remove('hidden');
+    document.getElementById('btnBackMenu').classList.add('hidden');
+    document.getElementById('btnPause').classList.add('hidden');
+    document.getElementById('battleOverlay').classList.add('hidden');
+    renderRosterGrid();
+    renderSelectPreviews();
+  }
+
+  function togglePause() {
+    if (!game.running || game.matchOver) return;
+    game.paused = !game.paused;
+    const overlay = document.getElementById('battleOverlay');
+    if (game.paused) {
+      document.getElementById('overlaySubtitle').textContent = 'ĐANG TẠM DỪNG';
+      document.getElementById('overlayTitle').textContent = 'PAUSE';
+      document.getElementById('btnResume').classList.remove('hidden');
+      document.getElementById('btnOverlayUpgrade').classList.add('hidden');
+      overlay.classList.remove('hidden');
+    } else {
+      overlay.classList.add('hidden');
+    }
+  }
+
+  // =========================================================================
+  // 8. EVENT BINDINGS & INIT
+  // =========================================================================
+  window.addEventListener('keydown', (e) => {
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code) && game.running) {
+      e.preventDefault();
+    }
+    if (e.code === 'Escape' && game.running) {
+      togglePause();
+      return;
+    }
+    keys[e.code] = true;
+  });
+
+  window.addEventListener('keyup', (e) => {
+    keys[e.code] = false;
+  });
+
+  window.addEventListener('resize', resizeGameCanvas);
+
+  window.onload = () => {
+    loadCustomFighters();
+    loadUpgrades();
+    renderRosterGrid();
+    renderSelectPreviews();
+    renderForgePreview();
+
+    const openUpgrade = (charId) => {
+      if (game.running && !game.paused && !game.matchOver) togglePause();
+      if (charId) currentUpgradeCharId = charId;
+      else currentUpgradeCharId = (roster[uiState.p1Index] || roster[0]).id;
+      document.getElementById('upgradeModal').classList.remove('hidden');
+      renderUpgradeModal();
+    };
+    const closeUpgrade = () => document.getElementById('upgradeModal').classList.add('hidden');
+
+    document.getElementById('btnOpenUpgrade').addEventListener('click', () => openUpgrade());
+    document.getElementById('btnOverlayUpgrade').addEventListener('click', () => openUpgrade(currentUpgradeCharId));
+    document.getElementById('btnCloseUpgrade').addEventListener('click', closeUpgrade);
+    document.getElementById('btnDoneUpgrade').addEventListener('click', closeUpgrade);
+    document.getElementById('upgradeCharSelect').addEventListener('change', (e) => {
+      currentUpgradeCharId = e.target.value;
+      renderUpgradeModal();
+    });
+    document.getElementById('btnResetUpgrades').addEventListener('click', () => {
+      const u = getCharUpgrade(currentUpgradeCharId);
+      const spent = u.speed + u.power + u.stamina + u.hp;
+      if (spent === 0) {
+        showToast('Nhân vật này chưa cộng điểm nào.');
+        return;
+      }
+      u.points += spent;
+      u.speed = 0; u.power = 0; u.stamina = 0; u.hp = 0;
+      saveUpgrades();
+      AudioFX.select();
+      renderUpgradeModal();
+      renderSelectPreviews();
+      updateHeaderPointsBadge();
+      showToast(`Đã hoàn lại ${spent} điểm nâng cấp!`);
+    });
+
+    // Mode buttons
+    document.getElementById('mode1P').addEventListener('click', () => {
+      uiState.mode = '1p';
+      document.getElementById('mode1P').className = 'pixel-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-sky-600 text-white';
+      document.getElementById('mode2P').className = 'pixel-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700';
+      document.getElementById('aiDifficulty').classList.remove('hidden');
+      renderRosterGrid();
+      renderSelectPreviews();
+    });
+
+    document.getElementById('mode2P').addEventListener('click', () => {
+      uiState.mode = '2p';
+      document.getElementById('mode2P').className = 'pixel-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-600 text-white';
+      document.getElementById('mode1P').className = 'pixel-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700';
+      document.getElementById('aiDifficulty').classList.add('hidden');
+      renderRosterGrid();
+      renderSelectPreviews();
+    });
+
+    // Stage buttons
+    document.querySelectorAll('.stage-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        uiState.stage = btn.dataset.stage;
+        document.querySelectorAll('.stage-btn').forEach(b => {
+          b.className = 'stage-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 border border-slate-700 text-slate-300';
+        });
+        btn.className = 'stage-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-500/20 border border-amber-400 text-amber-200';
+      });
+    });
+
+    // Slot pickers
+    document.getElementById('pickSlotP1').addEventListener('click', () => { uiState.activePickSlot = 1; renderSelectPreviews(); });
+    document.getElementById('pickSlotP2').addEventListener('click', () => { uiState.activePickSlot = 2; renderSelectPreviews(); });
+
+    // Battle controls
+    document.getElementById('btnStartFight').addEventListener('click', enterBattle);
+    document.getElementById('btnBackMenu').addEventListener('click', exitBattle);
+    document.getElementById('btnReturnRoster').addEventListener('click', exitBattle);
+    document.getElementById('btnPause').addEventListener('click', togglePause);
+    document.getElementById('btnResume').addEventListener('click', togglePause);
+    document.getElementById('btnRematch').addEventListener('click', () => {
+      game.paused = false;
+      startRound(true);
+    });
+
+    // Mute toggle
+    document.getElementById('btnMute').addEventListener('click', () => {
+      AudioFX.muted = !AudioFX.muted;
+      document.getElementById('btnMute').textContent = AudioFX.muted ? '🔇 Tắt' : '🔊 SFX';
+    });
+
+    // Touch / On-screen buttons
+    document.querySelectorAll('.touch-btn').forEach(btn => {
+      const act = btn.dataset.act;
+      const press = (e) => { e.preventDefault(); AudioFX.init(); touchState[act] = true; };
+      const release = (e) => { e.preventDefault(); touchState[act] = false; };
+      btn.addEventListener('pointerdown', press);
+      btn.addEventListener('pointerup', release);
+      btn.addEventListener('pointerleave', release);
+      btn.addEventListener('pointercancel', release);
+    });
+
+    // Forge Modal Controls
+    const openForge = () => {
+      if (game.running && !game.paused) togglePause();
+      document.getElementById('forgeModal').classList.remove('hidden');
+      renderForgePreview();
+    };
+    const closeForge = () => document.getElementById('forgeModal').classList.add('hidden');
+
+    document.getElementById('btnOpenForge').addEventListener('click', openForge);
+    document.getElementById('btnCloseForge').addEventListener('click', closeForge);
+    document.getElementById('btnCancelForge').addEventListener('click', closeForge);
+
+    document.getElementById('photoInput').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          forgeState.sourceImg = img;
+          updateForgeFromPhoto();
+          showToast('Đã chuyển ảnh sang đồ họa Pixel!');
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    ['cropZoom', 'cropX', 'cropY', 'pixelRes'].forEach(id => {
+      document.getElementById(id).addEventListener('input', (e) => {
+        if (id === 'cropZoom') forgeState.zoom = parseFloat(e.target.value);
+        if (id === 'cropX') forgeState.offsetX = parseFloat(e.target.value);
+        if (id === 'cropY') forgeState.offsetY = parseFloat(e.target.value);
+        if (id === 'pixelRes') forgeState.pixelRes = parseInt(e.target.value, 10);
+        updateForgeFromPhoto();
+      });
+    });
+
+    ['charNameInput', 'charArchetype', 'colorOutfit', 'colorPants', 'colorAura'].forEach(id => {
+      document.getElementById(id).addEventListener('input', renderForgePreview);
+    });
+
+    document.getElementById('btnSaveFighter').addEventListener('click', () => {
+      const name = document.getElementById('charNameInput').value.trim() || `Võ Sĩ #${roster.length + 1}`;
+      const newId = 'custom_' + Date.now();
+      const newFighter = {
+        id: newId,
+        name,
+        archetype: document.getElementById('charArchetype').value,
+        hair: '#0f172a',
+        skin: '#fcd5b5',
+        outfit: document.getElementById('colorOutfit').value,
+        pants: document.getElementById('colorPants').value,
+        aura: document.getElementById('colorAura').value,
+        hairStyle: 'spiky',
+        customHead: forgeState.latestHeadDataUrl,
+        isCustom: true
+      };
+
+      if (newFighter.customHead) cacheHeadImage(newId, newFighter.customHead);
+      roster.push(newFighter);
+      uiState.p1Index = roster.length - 1;
+      saveCustomFighters();
+      renderRosterGrid();
+      renderSelectPreviews();
+      closeForge();
+      AudioFX.special();
+      showToast(`Đã thêm "${name}" vào đấu trường!`);
+    });
+  };
+})();
+</script>
+</body>
+</html>
